@@ -1,0 +1,227 @@
+{
+  "_comment": "Registru tipuri de contoare Modbus. Cheile sunt valorile din coloana 'Type' din CSV.",
+  "1": {
+    "name": "UPT210",
+    "manufacturer": "UPT",
+    "protocol": "RTU",
+    "packs": [
+      {
+        "packName": "ReadPack_1",
+        "startAddress": 0,
+        "quantity": 64,
+        "description": "Voltage, Current, Power Factor"
+      },
+      {
+        "packName": "ReadPack_2",
+        "startAddress": 76,
+        "quantity": 64,
+        "description": "Apparent/Active/Reactive Power, Energy Index"
+      },
+      {
+        "packName": "ReadPack_3",
+        "startAddress": 136,
+        "quantity": 64,
+        "description": "Frequency"
+      }
+    ]
+  },
+  "2": {
+    "name": "IEM3XXX",
+    "manufacturer": "Schneider Electric",
+    "protocol": "RTU",
+    "packs": [
+      {
+        "packName": "ReadPack_1",
+        "startAddress": 2999,
+        "quantity": 60,
+        "description": "Current, Voltage (line-neutral, line-line)"
+      },
+      {
+        "packName": "ReadPack_2",
+        "startAddress": 3059,
+        "quantity": 26,
+        "description": "Active/Reactive/Apparent Power, Power Factor"
+      },
+      {
+        "packName": "ReadPack_3",
+        "startAddress": 3109,
+        "quantity": 2,
+        "description": "Frequency"
+      },
+      {
+        "packName": "ReadPack_4",
+        "startAddress": 3203,
+        "quantity": 4,
+        "description": "Imported Active Energy (Index)"
+      },
+      {
+        "packName": "ReadPack_5",
+        "startAddress": 3219,
+        "quantity": 4,
+        "description": "Extended energy"
+      }
+    ]
+  },
+  "3": {
+    "name": "PM7XX",
+    "manufacturer": "Schneider Electric",
+    "protocol": "RTU",
+    "packs": [
+      {
+        "packName": "ReadPack_1",
+        "startAddress": 999,
+        "quantity": 42,
+        "description": "Energy, Active/Reactive/Apparent Power, PF, Freq, Current"
+      },
+      {
+        "packName": "ReadPack_2",
+        "startAddress": 1053,
+        "quantity": 52,
+        "description": "Voltage (line-line, line-neutral)"
+      }
+    ]
+  },
+  "4": {
+    "name": "PM2XXX",
+    "manufacturer": "Schneider Electric",
+    "protocol": "RTU",
+    "packs": [
+      {
+        "packName": "ReadPack_1",
+        "startAddress": 2999,
+        "quantity": 60,
+        "description": "Current, Voltage (line-neutral, line-line)"
+      },
+      {
+        "packName": "ReadPack_2",
+        "startAddress": 3059,
+        "quantity": 26,
+        "description": "Active/Reactive/Apparent Power, Power Factor"
+      },
+      {
+        "packName": "ReadPack_3",
+        "startAddress": 3109,
+        "quantity": 2,
+        "description": "Frequency"
+      },
+      {
+        "packName": "ReadPack_4",
+        "startAddress": 3203,
+        "quantity": 4,
+        "description": "Imported Active Energy (Index)"
+      },
+      {
+        "packName": "ReadPack_5",
+        "startAddress": 3219,
+        "quantity": 4,
+        "description": "Extended energy"
+      }
+    ]
+  },
+  "5": {
+    "name": "PM5XXX",
+    "manufacturer": "Schneider Electric",
+    "protocol": "RTU",
+    "packs": [
+      {
+        "packName": "ReadPack_1",
+        "startAddress": 2999,
+        "quantity": 60,
+        "description": "Current, Voltage (line-neutral, line-line)"
+      },
+      {
+        "packName": "ReadPack_2",
+        "startAddress": 3059,
+        "quantity": 26,
+        "description": "Active/Reactive/Apparent Power, Power Factor"
+      },
+      {
+        "packName": "ReadPack_3",
+        "startAddress": 3109,
+        "quantity": 2,
+        "description": "Frequency"
+      },
+      {
+        "packName": "ReadPack_4",
+        "startAddress": 3203,
+        "quantity": 4,
+        "description": "Imported Active Energy (Index)"
+      },
+      {
+        "packName": "ReadPack_5",
+        "startAddress": 3219,
+        "quantity": 4,
+        "description": "Extended energy"
+      }
+    ]
+  },
+  "6": {
+    "name": "PAC2XXX / PAC3XXX",
+    "manufacturer": "Siemens",
+    "protocol": "TCP/RTU",
+    "packs": [
+      {
+        "packName": "ReadPack_1",
+        "startAddress": 1,
+        "quantity": 64,
+        "description": "Voltage (line-neutral, line-line), Current"
+      },
+      {
+        "packName": "ReadPack_2",
+        "startAddress": 55,
+        "quantity": 64,
+        "description": "Apparent/Active/Reactive Power, PF, Frequency"
+      },
+      {
+        "packName": "ReadPack_3",
+        "startAddress": 801,
+        "quantity": 64,
+        "description": "Imported Active Energy (Index)"
+      }
+    ]
+  },
+  "11": {
+    "name": "UMG96RM",
+    "manufacturer": "Janitza",
+    "protocol": "BOTH",
+    "packs": [
+      {
+        "packName": "ReadPack_1",
+        "startAddress": 19000,
+        "quantity": 64,
+        "description": "Voltage, Current, Active/Reactive/Apparent Power, PF"
+      },
+      {
+        "packName": "ReadPack_2",
+        "startAddress": 19054,
+        "quantity": 64,
+        "description": "Active Energy Index, Reactive Energy"
+      }
+    ]
+  },
+  "21": {
+    "name": "CVM-NRG96",
+    "manufacturer": "Circutor",
+    "protocol": "TCP/RTU",
+    "packs": [
+      {
+        "packName": "ReadPack_1",
+        "startAddress": 0,
+        "quantity": 40,
+        "description": "Voltage L-N, Current, Active/Reactive Power, Power Factor"
+      },
+      {
+        "packName": "ReadPack_2",
+        "startAddress": 40,
+        "quantity": 8,
+        "description": "Voltage L-L, Frequency"
+      },
+      {
+        "packName": "ReadPack_3",
+        "startAddress": 48,
+        "quantity": 8,
+        "description": "Apparent Power, Active Energy Index"
+      }
+    ]
+  }
+}

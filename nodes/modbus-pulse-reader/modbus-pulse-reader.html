@@ -1,0 +1,243 @@
+<script type="text/javascript">
+    RED.nodes.registerType('modbus-pulse-reader', {
+        category: 'Modbus TCP - RTU Meters',
+        color: '#5BA55B',
+        defaults: {
+            name:         { value: '' },
+            qleapId:      { value: 'MBPULSE_001' },
+            meterName:    { value: 'Modbus Pulse Reader' },
+            impPerKwh:    { value: 1000, validate: RED.validators.number() },
+            measureunit:  { value: 'Wh' },
+            connType:     { value: 'tcp' },
+            host:         { value: '192.168.1.100' },
+            tcpPort:      { value: 502, validate: RED.validators.number() },
+            comPort:      { value: 'COM1' },
+            baudRate:     { value: 9600, validate: RED.validators.number() },
+            unitId:       { value: 1,   validate: RED.validators.number() },
+            register:     { value: 0,   validate: RED.validators.number() },
+            regType:      { value: 'coil' },
+            pollInterval: { value: 1000, validate: RED.validators.number() },
+            connTimeout:  { value: 2000, validate: RED.validators.number() }
+        },
+        inputs:  1,
+        outputs: 2,
+        icon: 'font-awesome/fa-bolt',
+        label: function () { return this.name || this.meterName || 'modbus pulse reader'; },
+        paletteLabel: 'modbus pulse',
+        inputLabels:  ['start / stop / reset'],
+        outputLabels: ['pulse event', 'index reading'],
+        oneditprepare: function () {
+            function toggleConn() {
+                var t = $('#node-input-connType').val();
+                if (t === 'tcp') {
+                    $('#row-host').show();
+                    $('#row-tcpPort').show();
+                    $('#row-comPort').hide();
+                    $('#row-baudRate').hide();
+                } else {
+                    $('#row-host').hide();
+                    $('#row-tcpPort').hide();
+                    $('#row-comPort').show();
+                    $('#row-baudRate').show();
+                }
+            }
+            $('#node-input-connType').on('change', toggleConn);
+            toggleConn();
+        }
+    });
+</script>
+
+<script type="text/html" data-template-name="modbus-pulse-reader">
+
+    <div class="form-row">
+        <label for="node-input-name" style="width:140px">
+            <i class="fa fa-tag"></i> Name
+        </label>
+        <input type="text" id="node-input-name" placeholder="Name">
+    </div>
+
+    <hr style="margin:10px 0">
+
+    <div class="form-row">
+        <label for="node-input-qleapId" style="width:140px">
+            <i class="fa fa-barcode"></i> QLeap ID
+        </label>
+        <input type="text" id="node-input-qleapId" placeholder="MBPULSE_001" style="width:160px">
+    </div>
+
+    <div class="form-row">
+        <label for="node-input-meterName" style="width:140px">
+            <i class="fa fa-pencil"></i> Meter Name
+        </label>
+        <input type="text" id="node-input-meterName" placeholder="Modbus Pulse Reader" style="width:200px">
+    </div>
+
+    <div class="form-row">
+        <label for="node-input-impPerKwh" style="width:140px">
+            <i class="fa fa-tachometer"></i> Imp / kWh
+        </label>
+        <input type="number" id="node-input-impPerKwh" style="width:80px" min="1">
+    </div>
+
+    <div class="form-row">
+        <label for="node-input-measureunit" style="width:140px">
+            <i class="fa fa-tag"></i> Unitate masura
+        </label>
+        <input type="text" id="node-input-measureunit" placeholder="Wh" style="width:80px">
+    </div>
+
+    <hr style="margin:10px 0">
+    <div class="form-row" style="margin-bottom:4px">
+        <label style="width:100%; font-weight:bold; font-size:12px; color:#666">
+            <i class="fa fa-plug"></i> Conexiune Modbus
+        </label>
+    </div>
+
+    <div class="form-row">
+        <label for="node-input-connType" style="width:140px">
+            <i class="fa fa-exchange"></i> Tip conexiune
+        </label>
+        <select id="node-input-connType" style="width:120px">
+            <option value="tcp">TCP</option>
+            <option value="rtu">RTU (Serial)</option>
+        </select>
+    </div>
+
+    <div class="form-row" id="row-host">
+        <label for="node-input-host" style="width:140px">
+            <i class="fa fa-server"></i> Host / IP
+        </label>
+        <input type="text" id="node-input-host" placeholder="192.168.1.100" style="width:160px">
+    </div>
+
+    <div class="form-row" id="row-tcpPort">
+        <label for="node-input-tcpPort" style="width:140px">
+            <i class="fa fa-plug"></i> TCP Port
+        </label>
+        <input type="number" id="node-input-tcpPort" style="width:80px" min="1" max="65535">
+    </div>
+
+    <div class="form-row" id="row-comPort">
+        <label for="node-input-comPort" style="width:140px">
+            <i class="fa fa-usb"></i> COM Port
+        </label>
+        <input type="text" id="node-input-comPort" placeholder="COM1" style="width:100px">
+    </div>
+
+    <div class="form-row" id="row-baudRate">
+        <label for="node-input-baudRate" style="width:140px">
+            <i class="fa fa-tachometer"></i> Baud Rate
+        </label>
+        <select id="node-input-baudRate" style="width:100px">
+            <option value="1200">1200</option>
+            <option value="2400">2400</option>
+            <option value="4800">4800</option>
+            <option value="9600" selected>9600</option>
+            <option value="19200">19200</option>
+            <option value="38400">38400</option>
+            <option value="57600">57600</option>
+            <option value="115200">115200</option>
+        </select>
+    </div>
+
+    <div class="form-row">
+        <label for="node-input-unitId" style="width:140px">
+            <i class="fa fa-hashtag"></i> Unit ID
+        </label>
+        <input type="number" id="node-input-unitId" style="width:60px" min="1" max="247">
+    </div>
+
+    <hr style="margin:10px 0">
+    <div class="form-row" style="margin-bottom:4px">
+        <label style="width:100%; font-weight:bold; font-size:12px; color:#666">
+            <i class="fa fa-cog"></i> Registru digital
+        </label>
+    </div>
+
+    <div class="form-row">
+        <label for="node-input-regType" style="width:140px">
+            <i class="fa fa-list"></i> Tip registru
+        </label>
+        <select id="node-input-regType" style="width:160px">
+            <option value="coil">Coil (0x)</option>
+            <option value="holding">Holding Register (4x)</option>
+        </select>
+    </div>
+
+    <div class="form-row">
+        <label for="node-input-register" style="width:140px">
+            <i class="fa fa-map-marker"></i> Adresa registru
+        </label>
+        <input type="number" id="node-input-register" style="width:80px" min="0" max="65535">
+    </div>
+
+    <div class="form-row">
+        <label for="node-input-pollInterval" style="width:140px">
+            <i class="fa fa-clock-o"></i> Interval polling
+        </label>
+        <input type="number" id="node-input-pollInterval" style="width:80px" min="100" max="60000">
+        <span style="margin-left:8px; color:#888; font-size:11px">ms</span>
+    </div>
+
+    <div class="form-row">
+        <label for="node-input-connTimeout" style="width:140px">
+            <i class="fa fa-clock-o"></i> Timeout conexiune
+        </label>
+        <input type="number" id="node-input-connTimeout" style="width:80px" min="500" max="10000">
+        <span style="margin-left:8px; color:#888; font-size:11px">ms</span>
+    </div>
+
+    <hr style="margin:10px 0">
+    <div class="form-tips">
+        <b>Input:</b> orice msg porneste polling-ul<br>
+        <b>msg.stop = true</b> — opreste polling<br>
+        <b>msg.reset = true</b> — reseteaza contorul<br>
+        <b>msg.setIndex = Wh</b> — seteaza indexul<br><br>
+        <b>Output 1</b> — eveniment puls (rising edge 0→1)<br>
+        <b>Output 2</b> — indexul acumulat (Wh)
+    </div>
+
+    <div class="form-row" style="margin-top:16px; border-top:1px solid #e0e0e0; padding-top:8px">
+        <span style="font-size:10px; color:#aaa; font-style:italic">
+            &copy; 2026 &mdash; Mura Mihai &mdash; Cercetare si Dezvoltare &mdash; QM
+        </span>
+    </div>
+
+</script>
+
+<script type="text/html" data-help-name="modbus-pulse-reader">
+    <p>Citeste periodic un registru digital (coil sau holding) via Modbus TCP/RTU
+    si numara tranzitiile 0→1 ca pulsuri de energie.</p>
+
+    <h3>Mod de functionare</h3>
+    <p>Detecteaza frontul ascendent (rising edge) pe registrul Modbus configurat.
+    Fiecare tranzitie 0→1 reprezinta un puls S0 care incrementeaza indexul de energie.</p>
+
+    <h3>Input</h3>
+    <dl class="message-properties">
+        <dt>orice msg <span class="property-type">any</span></dt>
+        <dd>Porneste polling-ul (daca nu este deja pornit)</dd>
+        <dt>msg.stop = true</dt>
+        <dd>Opreste polling-ul</dd>
+        <dt>msg.reset = true</dt>
+        <dd>Reseteaza contorul la 0</dd>
+        <dt>msg.setIndex <span class="property-type">number</span></dt>
+        <dd>Seteaza indexul la valoarea data (Wh)</dd>
+    </dl>
+
+    <h3>Output 1 — eveniment puls</h3>
+    <dl class="message-properties">
+        <dt>payload.pulse <span class="property-type">boolean</span></dt>
+        <dd><code>true</code> la fiecare puls detectat</dd>
+        <dt>payload.pulses <span class="property-type">number</span></dt>
+        <dd>Total pulsuri acumulate</dd>
+    </dl>
+
+    <h3>Output 2 — index energie</h3>
+    <dl class="message-properties">
+        <dt>payload.Value <span class="property-type">number</span></dt>
+        <dd>Energia totala acumulata (Wh)</dd>
+        <dt>payload.Datatype</dt>
+        <dd><code>NUMBER</code></dd>
+    </dl>
+</script>

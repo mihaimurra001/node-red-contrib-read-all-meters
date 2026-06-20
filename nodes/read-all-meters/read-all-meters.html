@@ -1,0 +1,243 @@
+<script type="text/javascript">
+    RED.nodes.registerType('read-all-meters', {
+        category: 'Modbus TCP - RTU Meters',
+        color: '#3FADB5',
+        defaults: {
+            name:       { value: "" },
+            dataSource: { value: "csv" },
+            csvPath:    { value: "" },
+            tcpPort:    { value: 502,  validate: RED.validators.number() },
+            tcpTimeout: { value: 2000, validate: RED.validators.number() },
+            tcpDelay:   { value: 150,  validate: RED.validators.number() },
+            rtuTimeout: { value: 500,  validate: RED.validators.number() },
+            rtuDelay:     { value: 250,  validate: RED.validators.number() },
+            throwOnError: { value: false }
+        },
+        inputs:  1,
+        outputs: 1,
+        icon: 'font-awesome/fa-usd',
+        label: function()        { return this.name || 'read all meters'; },
+        paletteLabel: function() { return 'read all meters'; },
+        inputLabels:  ['trigger'],
+        outputLabels: ['readings'],
+        oneditprepare: function() {
+            // Arata/ascunde campul CSV path in functie de sursa selectata
+            function toggleSource() {
+                const src = $('#node-input-dataSource').val();
+                if (src === 'csv') {
+                    $('#row-csvPath').show();
+                    $('#row-csvTip').show();
+                    $('#row-payloadTip').hide();
+                } else {
+                    $('#row-csvPath').hide();
+                    $('#row-csvTip').hide();
+                    $('#row-payloadTip').show();
+                }
+            }
+            $('#node-input-dataSource').on('change', toggleSource);
+            toggleSource();
+        }
+    });
+</script>
+
+<script type="text/html" data-template-name="read-all-meters">
+
+    <!-- Name -->
+    <div class="form-row">
+        <label for="node-input-name" style="width:130px">
+            <i class="fa fa-tag"></i> Name
+        </label>
+        <input type="text" id="node-input-name" placeholder="Name">
+    </div>
+
+    <hr style="margin:10px 0">
+
+    <!-- Sursa date -->
+    <div class="form-row">
+        <label for="node-input-dataSource" style="width:130px">
+            <i class="fa fa-database"></i> Sursa date
+        </label>
+        <select id="node-input-dataSource" style="width: calc(100% - 145px)">
+            <option value="csv">Fisier CSV (path configurabil)</option>
+            <option value="payload">msg.payload (JSON array)</option>
+        </select>
+    </div>
+
+    <!-- CSV Path — vizibil doar cand sursa = csv -->
+    <div class="form-row" id="row-csvPath">
+        <label for="node-input-csvPath" style="width:130px">
+            <i class="fa fa-file-text-o"></i> CSV Path
+        </label>
+        <input type="text" id="node-input-csvPath"
+               placeholder="C:\Equipments\meters.csv"
+               style="width: calc(100% - 145px)">
+    </div>
+
+    <!-- Tip CSV -->
+    <div class="form-row" id="row-csvTip">
+        <div class="form-tips">
+            <b>Tipuri suportate:</b><br>
+            <table style="width:100%; font-size:11px; border-collapse:collapse; margin-top:4px">
+                <tr style="background:#f0f0f0">
+                    <th style="padding:3px 6px; text-align:left">Type</th>
+                    <th style="padding:3px 6px; text-align:left">Model</th>
+                    <th style="padding:3px 6px; text-align:left">Protocol</th>
+                </tr>
+                <tr><td style="padding:3px 6px">1</td>  <td style="padding:3px 6px">UPT210</td>           <td style="padding:3px 6px">RTU</td></tr>
+                <tr><td style="padding:3px 6px">2</td>  <td style="padding:3px 6px">Schneider IEM3XXX</td><td style="padding:3px 6px">RTU</td></tr>
+                <tr><td style="padding:3px 6px">3</td>  <td style="padding:3px 6px">Schneider PM7XX</td>  <td style="padding:3px 6px">RTU</td></tr>
+                <tr><td style="padding:3px 6px">4</td>  <td style="padding:3px 6px">Schneider PM2XXX</td> <td style="padding:3px 6px">RTU</td></tr>
+                <tr><td style="padding:3px 6px">5</td>  <td style="padding:3px 6px">Schneider PM5XXX</td> <td style="padding:3px 6px">RTU</td></tr>
+                <tr><td style="padding:3px 6px">6</td>  <td style="padding:3px 6px">Siemens PAC3XXX</td>  <td style="padding:3px 6px">TCP/RTU</td></tr>
+                <tr><td style="padding:3px 6px">6</td>  <td style="padding:3px 6px">Siemens PAC2XXX</td>  <td style="padding:3px 6px">TCP/RTU</td></tr>
+                <tr><td style="padding:3px 6px">11</td> <td style="padding:3px 6px">Janitza UMG96RM</td>  <td style="padding:3px 6px">TCP/RTU</td></tr>
+                <tr><td style="padding:3px 6px">21</td> <td style="padding:3px 6px">Circutor CVM-NRG96</td><td style="padding:3px 6px">TCP/RTU</td></tr>
+            </table>
+        </div>
+    </div>
+
+    <!-- Tip payload -->
+    <div class="form-row" id="row-payloadTip" style="display:none">
+        <div class="form-tips">
+            <b>msg.payload trebuie sa fie un array JSON:</b><br>
+            <pre style="font-size:11px; margin:6px 0">[
+  { "Order":1, "QLeapId":"QM_001", "Type":6,
+    "IP":"192.168.1.100", "ModBusId":"1", "COM":"" },
+  { "Order":2, "QLeapId":"QM_002", "Type":1,
+    "IP":"", "ModBusId":"2", "COM":"COM3 9600" }
+]</pre>
+            Util cand lista de contoare vine dintr-o baza de date sau API.
+        </div>
+    </div>
+
+    <hr style="margin:10px 0">
+    <div class="form-row" style="margin-bottom:4px">
+        <label style="width:100%; font-weight:bold; font-size:12px; color:#666">
+            <i class="fa fa-sliders"></i> Parametri avansati Modbus
+        </label>
+    </div>
+
+    <!-- TCP Port -->
+    <div class="form-row">
+        <label for="node-input-tcpPort" style="width:130px">
+            <i class="fa fa-plug"></i> TCP Port
+        </label>
+        <input type="number" id="node-input-tcpPort"
+               style="width:80px" min="1" max="65535">
+        <span style="margin-left:6px; color:#888; font-size:11px">default: 502</span>
+    </div>
+
+    <!-- TCP Timeout -->
+    <div class="form-row">
+        <label for="node-input-tcpTimeout" style="width:130px">
+            <i class="fa fa-clock-o"></i> TCP Timeout
+        </label>
+        <input type="number" id="node-input-tcpTimeout"
+               style="width:80px" min="100" max="30000">
+        <span style="margin-left:6px; color:#888; font-size:11px">ms — timp maxim conectare + citire TCP</span>
+    </div>
+
+    <!-- TCP Delay -->
+    <div class="form-row">
+        <label for="node-input-tcpDelay" style="width:130px">
+            <i class="fa fa-pause"></i> TCP Delay
+        </label>
+        <input type="number" id="node-input-tcpDelay"
+               style="width:80px" min="0" max="5000">
+        <span style="margin-left:6px; color:#888; font-size:11px">ms — pauza intre device-uri TCP</span>
+    </div>
+
+    <!-- RTU Timeout -->
+    <div class="form-row">
+        <label for="node-input-rtuTimeout" style="width:130px">
+            <i class="fa fa-clock-o"></i> RTU Timeout
+        </label>
+        <input type="number" id="node-input-rtuTimeout"
+               style="width:80px" min="100" max="30000">
+        <span style="margin-left:6px; color:#888; font-size:11px">ms — timp maxim citire registri RTU</span>
+    </div>
+
+    <!-- RTU Delay -->
+    <div class="form-row">
+        <label for="node-input-rtuDelay" style="width:130px">
+            <i class="fa fa-pause"></i> RTU Delay
+        </label>
+        <input type="number" id="node-input-rtuDelay"
+               style="width:80px" min="0" max="5000">
+        <span style="margin-left:6px; color:#888; font-size:11px">ms — pauza intre device-uri RTU</span>
+    </div>
+
+    <hr style="margin:10px 0">
+
+    <!-- Throw on error -->
+    <div class="form-row">
+        <label for="node-input-throwOnError" style="width:130px">
+            <i class="fa fa-exclamation-circle"></i> node.error
+        </label>
+        <input type="checkbox" id="node-input-throwOnError" style="width:auto; margin-top:4px">
+        <span style="margin-left:8px; color:#666; font-size:12px">
+            Arunca <code>node.error()</code> la erori de comunicatie<br>
+            <span style="font-size:11px; color:#999">(activează nodul <b>catch</b> din flow)</span>
+        </span>
+    </div>
+
+    <!-- Footer branding -->
+    <div class="form-row" style="margin-top:16px; border-top:1px solid #e0e0e0; padding-top:8px">
+        <span style="font-size:10px; color:#aaa; font-style:italic">
+            &copy; 2026 &mdash; Mura Mihai &mdash; Cercetare si Dezvoltare &mdash; QM
+        </span>
+    </div>
+
+</script>
+
+<script type="text/html" data-help-name="read-all-meters">
+    <p>Citeste toate contoarele electrice configurate via Modbus TCP si RTU.
+       Trimite cate un <code>msg</code> per parametru citit pe output.</p>
+
+    <h3>Surse date</h3>
+    <ul>
+        <li><b>CSV file</b> — citeste configuratia din fisier CSV (path configurat in proprietati)</li>
+        <li><b>msg.payload</b> — primeste array JSON direct la input (util din DB/API)</li>
+    </ul>
+
+    <h3>Parametri avansati</h3>
+    <dl class="message-properties">
+        <dt>TCP Port <span class="property-type">number</span></dt>
+        <dd>Portul Modbus TCP. Default: <code>502</code></dd>
+        <dt>TCP Timeout <span class="property-type">ms</span></dt>
+        <dd>Timp maxim pentru conectare si citire TCP. Default: <code>2000ms</code></dd>
+        <dt>TCP Delay <span class="property-type">ms</span></dt>
+        <dd>Pauza intre doua device-uri TCP consecutive. Default: <code>150ms</code></dd>
+        <dt>RTU Timeout <span class="property-type">ms</span></dt>
+        <dd>Timp maxim pentru citirea unui registru RTU. Default: <code>500ms</code></dd>
+        <dt>RTU Delay <span class="property-type">ms</span></dt>
+        <dd>Pauza intre doua device-uri RTU consecutive. Default: <code>250ms</code></dd>
+    </dl>
+
+    <h3>Output msg</h3>
+    <dl class="message-properties">
+        <dt>payload.Id <span class="property-type">string</span></dt>
+        <dd>QLeapId + codul parametrului — ex: <code>QM_0010001</code></dd>
+        <dt>payload.Value <span class="property-type">number</span></dt>
+        <dd>Valoarea citita</dd>
+        <dt>payload.Name <span class="property-type">string</span></dt>
+        <dd>Descrierea parametrului — ex: <code>L1-N Voltage</code></dd>
+        <dt>payload.Measureunit <span class="property-type">string</span></dt>
+        <dd>V, A, W, VA, var, Wh, VARh, Hz, pf, STATUS, ERROR</dd>
+        <dt>payload.ParamstoreType <span class="property-type">string</span></dt>
+        <dd><code>EVERY_VALUE</code> sau <code>ON_CHANGE</code></dd>
+        <dt>payload.isENEF <span class="property-type">0|1</span></dt>
+        <dd>1 = parametru energy/power relevant pentru ENEF</dd>
+        <dt>payload.readedDate <span class="property-type">string</span></dt>
+        <dd>Data si ora citirii (UTC string)</dd>
+        <dt>topic <span class="property-type">string</span></dt>
+        <dd><code>READER/&lt;Id&gt;</code></dd>
+    </dl>
+
+    <h3>Status nod</h3>
+    <ul>
+        <li><span style="color:blue">●</span> Albastru — citire in curs</li>
+        <li><span style="color:green">●</span> Verde — citire OK (ultima ora)</li>
+        <li><span style="color:red">○</span> Rosu — eroare conectare sau CSV</li>
+    </ul>
+</script>

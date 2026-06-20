@@ -1,0 +1,112 @@
+<script type="text/javascript">
+    RED.nodes.registerType('s0-pulse-counter', {
+        category: 'Modbus TCP - RTU Meters',
+        color: '#5BA55B',
+        defaults: {
+            name:        { value: '' },
+            qleapId:     { value: 'PULSE_001' },
+            meterName:   { value: 'S0 Pulse Counter' },
+            impPerKwh:   { value: 1000, validate: RED.validators.number() },
+            measureunit: { value: 'Wh' }
+        },
+        inputs:  1,
+        outputs: 1,
+        icon: 'font-awesome/fa-bolt',
+        label: function () { return this.name || this.meterName || 's0 pulse counter'; },
+        paletteLabel: 's0 pulse counter',
+        inputLabels:  ['pulse / reset / setIndex'],
+        outputLabels: ['reading']
+    });
+</script>
+
+<script type="text/html" data-template-name="s0-pulse-counter">
+
+    <div class="form-row">
+        <label for="node-input-name" style="width:130px">
+            <i class="fa fa-tag"></i> Name
+        </label>
+        <input type="text" id="node-input-name" placeholder="Name">
+    </div>
+
+    <hr style="margin:10px 0">
+
+    <div class="form-row">
+        <label for="node-input-qleapId" style="width:130px">
+            <i class="fa fa-barcode"></i> QLeap ID
+        </label>
+        <input type="text" id="node-input-qleapId" placeholder="PULSE_001" style="width:160px">
+        <span style="margin-left:8px; color:#888; font-size:11px">ID unic contor</span>
+    </div>
+
+    <div class="form-row">
+        <label for="node-input-meterName" style="width:130px">
+            <i class="fa fa-pencil"></i> Meter Name
+        </label>
+        <input type="text" id="node-input-meterName" placeholder="S0 Pulse Counter" style="width:200px">
+    </div>
+
+    <hr style="margin:10px 0">
+
+    <div class="form-row">
+        <label for="node-input-impPerKwh" style="width:130px">
+            <i class="fa fa-tachometer"></i> Imp / kWh
+        </label>
+        <input type="number" id="node-input-impPerKwh" style="width:80px" min="1" max="100000">
+        <span style="margin-left:8px; color:#888; font-size:11px">pulsuri per kWh (ex: 1000)</span>
+    </div>
+
+    <div class="form-row">
+        <label for="node-input-measureunit" style="width:130px">
+            <i class="fa fa-tag"></i> Unitate masura
+        </label>
+        <input type="text" id="node-input-measureunit" placeholder="Wh" style="width:80px">
+    </div>
+
+    <hr style="margin:10px 0">
+
+    <div class="form-tips">
+        <b>msg.pulses</b> = N &nbsp;—&nbsp; numara N pulsuri (default: 1 per mesaj)<br>
+        <b>msg.reset = true</b> &nbsp;—&nbsp; reseteaza contorul la 0<br>
+        <b>msg.setIndex = Wh</b> &nbsp;—&nbsp; seteaza indexul la valoarea cunoscuta (Wh)<br><br>
+        Indexul este persistent (context local).
+    </div>
+
+    <div class="form-row" style="margin-top:16px; border-top:1px solid #e0e0e0; padding-top:8px">
+        <span style="font-size:10px; color:#aaa; font-style:italic">
+            &copy; 2026 &mdash; Mura Mihai &mdash; Cercetare si Dezvoltare &mdash; QM
+        </span>
+    </div>
+
+</script>
+
+<script type="text/html" data-help-name="s0-pulse-counter">
+    <p>Numara pulsuri S0 si calculeaza energia consumata (kWh / Wh).</p>
+
+    <h3>Proprietati</h3>
+    <dl class="message-properties">
+        <dt>QLeap ID <span class="property-type">string</span></dt>
+        <dd>Identificator unic al contorului — folosit la generarea Id-ului de parametru</dd>
+        <dt>Imp / kWh <span class="property-type">number</span></dt>
+        <dd>Numarul de pulsuri corespunzator unui kWh (ex: 1000)</dd>
+    </dl>
+
+    <h3>Input</h3>
+    <dl class="message-properties">
+        <dt>msg.pulses <span class="property-type">number</span></dt>
+        <dd>Numar de pulsuri de adaugat (default: 1)</dd>
+        <dt>msg.reset <span class="property-type">boolean</span></dt>
+        <dd>Daca <code>true</code>, reseteaza contorul la 0</dd>
+        <dt>msg.setIndex <span class="property-type">number</span></dt>
+        <dd>Seteaza indexul la valoarea data (Wh)</dd>
+    </dl>
+
+    <h3>Output</h3>
+    <dl class="message-properties">
+        <dt>payload.Value <span class="property-type">number</span></dt>
+        <dd>Energia totala acumulata (Wh)</dd>
+        <dt>payload.Datatype</dt>
+        <dd><code>NUMBER</code></dd>
+        <dt>topic</dt>
+        <dd><code>READER/&lt;id&gt;</code></dd>
+    </dl>
+</script>

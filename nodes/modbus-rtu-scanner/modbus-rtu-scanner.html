@@ -1,0 +1,203 @@
+<script type="text/javascript">
+    RED.nodes.registerType('modbus-rtu-scanner', {
+        category: 'Modbus TCP - RTU Meters',
+        color: '#E8A838',
+        defaults: {
+            name:        { value: "" },
+            comPort:     { value: "COM1" },
+            baudRateMode:{ value: "all" },
+            baudRate:    { value: 9600, validate: RED.validators.number() },
+            unitIdFrom:  { value: 1,   validate: RED.validators.number() },
+            unitIdTo:    { value: 10,  validate: RED.validators.number() },
+            testRegister:{ value: 0,   validate: RED.validators.number() },
+            testQuantity:{ value: 2,   validate: RED.validators.number() },
+            timeout:     { value: 500, validate: RED.validators.number() }
+        },
+        inputs:  1,
+        outputs: 2,
+        icon: 'font-awesome/fa-search',
+        label: function() { return this.name || 'modbus rtu scanner'; },
+        paletteLabel: 'rtu scanner',
+        inputLabels:  ['start scan'],
+        outputLabels: ['device found', 'scan complete'],
+        oneditprepare: function() {
+            function toggleBaud() {
+                if ($('#node-input-baudRateMode').val() === 'specific') {
+                    $('#row-baudRate').show();
+                } else {
+                    $('#row-baudRate').hide();
+                }
+            }
+            $('#node-input-baudRateMode').on('change', toggleBaud);
+            toggleBaud();
+        }
+    });
+</script>
+
+<script type="text/html" data-template-name="modbus-rtu-scanner">
+
+    <div class="form-row">
+        <label for="node-input-name" style="width:130px">
+            <i class="fa fa-tag"></i> Name
+        </label>
+        <input type="text" id="node-input-name" placeholder="Name">
+    </div>
+
+    <hr style="margin:10px 0">
+
+    <!-- COM Port -->
+    <div class="form-row">
+        <label for="node-input-comPort" style="width:130px">
+            <i class="fa fa-usb"></i> COM Port
+        </label>
+        <input type="text" id="node-input-comPort"
+               placeholder="COM3" style="width:100px">
+        <span style="margin-left:8px; color:#888; font-size:11px">ex: COM1, COM3, /dev/ttyUSB0</span>
+    </div>
+
+    <hr style="margin:10px 0">
+    <div class="form-row" style="margin-bottom:4px">
+        <label style="width:100%; font-weight:bold; font-size:12px; color:#666">
+            <i class="fa fa-tachometer"></i> Baud Rate
+        </label>
+    </div>
+
+    <!-- Baud Rate Mode -->
+    <div class="form-row">
+        <label for="node-input-baudRateMode" style="width:130px">
+            <i class="fa fa-sliders"></i> Mod
+        </label>
+        <select id="node-input-baudRateMode" style="width:200px">
+            <option value="all">Toate combinatiile (1200 → 115200)</option>
+            <option value="specific">Specific</option>
+        </select>
+    </div>
+
+    <!-- Baud Rate specific -->
+    <div class="form-row" id="row-baudRate">
+        <label for="node-input-baudRate" style="width:130px">
+            <i class="fa fa-keyboard-o"></i> Baud Rate
+        </label>
+        <select id="node-input-baudRate" style="width:120px">
+            <option value="1200">1200</option>
+            <option value="2400">2400</option>
+            <option value="4800">4800</option>
+            <option value="9600" selected>9600</option>
+            <option value="19200">19200</option>
+            <option value="38400">38400</option>
+            <option value="57600">57600</option>
+            <option value="115200">115200</option>
+        </select>
+    </div>
+
+    <hr style="margin:10px 0">
+    <div class="form-row" style="margin-bottom:4px">
+        <label style="width:100%; font-weight:bold; font-size:12px; color:#666">
+            <i class="fa fa-list-ol"></i> Unit ID Range (Modbus Slave ID)
+        </label>
+    </div>
+
+    <div class="form-row">
+        <label style="width:130px">
+            <i class="fa fa-arrows-h"></i> De la / La
+        </label>
+        <input type="number" id="node-input-unitIdFrom"
+               style="width:60px" min="1" max="247">
+        <span style="margin:0 8px; color:#666">—</span>
+        <input type="number" id="node-input-unitIdTo"
+               style="width:60px" min="1" max="247">
+        <span style="margin-left:8px; color:#888; font-size:11px">max 247</span>
+    </div>
+
+    <hr style="margin:10px 0">
+    <div class="form-row" style="margin-bottom:4px">
+        <label style="width:100%; font-weight:bold; font-size:12px; color:#666">
+            <i class="fa fa-cog"></i> Parametri test
+        </label>
+    </div>
+
+    <!-- Test Register -->
+    <div class="form-row">
+        <label for="node-input-testRegister" style="width:130px">
+            <i class="fa fa-map-marker"></i> Start Register
+        </label>
+        <input type="number" id="node-input-testRegister"
+               style="width:80px" min="0" max="65535">
+        <span style="margin-left:8px; color:#888; font-size:11px">adresa registru test (default 0)</span>
+    </div>
+
+    <!-- Test Quantity -->
+    <div class="form-row">
+        <label for="node-input-testQuantity" style="width:130px">
+            <i class="fa fa-hashtag"></i> Cantitate
+        </label>
+        <input type="number" id="node-input-testQuantity"
+               style="width:80px" min="1" max="125">
+        <span style="margin-left:8px; color:#888; font-size:11px">nr registri de citit</span>
+    </div>
+
+    <!-- Timeout -->
+    <div class="form-row">
+        <label for="node-input-timeout" style="width:130px">
+            <i class="fa fa-clock-o"></i> Timeout
+        </label>
+        <input type="number" id="node-input-timeout"
+               style="width:80px" min="50" max="5000">
+        <span style="margin-left:8px; color:#888; font-size:11px">ms per incercare</span>
+    </div>
+
+    <div class="form-tips" style="margin-top:10px">
+        <b>Output 1</b> — cate un msg per device gasit<br>
+        <b>Output 2</b> — summary la final cu toate device-urile gasite<br><br>
+        Format 8N1 (8 data bits, no parity, 1 stop bit)
+    </div>
+
+    <!-- Footer -->
+    <div class="form-row" style="margin-top:16px; border-top:1px solid #e0e0e0; padding-top:8px">
+        <span style="font-size:10px; color:#aaa; font-style:italic">
+            &copy; 2026 &mdash; Mura Mihai &mdash; Cercetare si Dezvoltare &mdash; QM
+        </span>
+    </div>
+
+</script>
+
+<script type="text/html" data-help-name="modbus-rtu-scanner">
+    <p>Scanează un port COM Modbus RTU testând toate combinațiile de
+       baud rate și Unit ID pentru a descoperi device-uri active.</p>
+
+    <h3>Proprietăți</h3>
+    <dl class="message-properties">
+        <dt>COM Port <span class="property-type">string</span></dt>
+        <dd>Portul serial (ex: <code>COM3</code>, <code>/dev/ttyUSB0</code>)</dd>
+        <dt>Baud Rate <span class="property-type">all | specific</span></dt>
+        <dd>Testează toate ratele standard sau una specificată:
+            1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200</dd>
+        <dt>Unit ID Range <span class="property-type">1–247</span></dt>
+        <dd>Intervalul de Slave ID-uri Modbus de testat</dd>
+        <dt>Start Register <span class="property-type">number</span></dt>
+        <dd>Registrul Modbus folosit pentru test (default: 0)</dd>
+        <dt>Timeout <span class="property-type">ms</span></dt>
+        <dd>Timp maxim de așteptare per incercare</dd>
+    </dl>
+
+    <h3>Output 1 — device găsit</h3>
+    <dl class="message-properties">
+        <dt>payload.port <span class="property-type">string</span></dt>
+        <dt>payload.baudRate <span class="property-type">number</span></dt>
+        <dt>payload.unitId <span class="property-type">number</span></dt>
+        <dt>payload.registers <span class="property-type">array</span></dt>
+        <dd>Valorile citite din registrul de test</dd>
+        <dt>topic</dt>
+        <dd><code>SCANNER/found</code></dd>
+    </dl>
+
+    <h3>Output 2 — scan complet</h3>
+    <dl class="message-properties">
+        <dt>payload.found <span class="property-type">array</span></dt>
+        <dd>Lista tuturor device-urilor găsite</dd>
+        <dt>payload.tested <span class="property-type">number</span></dt>
+        <dd>Numărul total de combinații testate</dd>
+        <dt>payload.duration <span class="property-type">number</span></dt>
+        <dd>Durata totală a scanării în secunde</dd>
+    </dl>
+</script>

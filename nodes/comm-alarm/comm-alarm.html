@@ -1,0 +1,135 @@
+<script type="text/javascript">
+    RED.nodes.registerType('comm-alarm', {
+        category: 'Modbus TCP - RTU Meters',
+        color: '#C0392B',
+        defaults: {
+            name:          { value: '' },
+            alarmOnValue:  { value: -1 },
+            clearOnValue:  { value: 1  },
+            debounceCount: { value: 1, validate: RED.validators.number() },
+            emitSummary:   { value: false }
+        },
+        inputs:  1,
+        outputs: 3,
+        icon: 'font-awesome/fa-exclamation-triangle',
+        label: function () { return this.name || 'comm alarm'; },
+        paletteLabel: 'comm alarm',
+        inputLabels:  ['NSTATE readings'],
+        outputLabels: ['alarm active', 'alarm cleared', 'summary']
+    });
+</script>
+
+<script type="text/html" data-template-name="comm-alarm">
+
+    <div class="form-row">
+        <label for="node-input-name" style="width:160px">
+            <i class="fa fa-tag"></i> Name
+        </label>
+        <input type="text" id="node-input-name" placeholder="Name">
+    </div>
+
+    <hr style="margin:10px 0">
+    <div class="form-row" style="margin-bottom:4px">
+        <label style="width:100%; font-weight:bold; font-size:12px; color:#666">
+            <i class="fa fa-sliders"></i> Parametri alarma
+        </label>
+    </div>
+
+    <div class="form-row">
+        <label for="node-input-alarmOnValue" style="width:160px">
+            <i class="fa fa-exclamation-circle"></i> Valoare alarma
+        </label>
+        <select id="node-input-alarmOnValue" style="width:160px">
+            <option value="-1">-1 (cannot connect)</option>
+            <option value="0">0 (no response)</option>
+        </select>
+        <span style="margin-left:8px; color:#888; font-size:11px">si orice valoare non-OK</span>
+    </div>
+
+    <div class="form-row">
+        <label for="node-input-clearOnValue" style="width:160px">
+            <i class="fa fa-check-circle"></i> Valoare OK
+        </label>
+        <select id="node-input-clearOnValue" style="width:160px">
+            <option value="1">1 (connected, OK)</option>
+        </select>
+    </div>
+
+    <div class="form-row">
+        <label for="node-input-debounceCount" style="width:160px">
+            <i class="fa fa-filter"></i> Debounce (citiri)
+        </label>
+        <input type="number" id="node-input-debounceCount" style="width:60px" min="1" max="100">
+        <span style="margin-left:8px; color:#888; font-size:11px">citiri consecutive inainte de alarma</span>
+    </div>
+
+    <div class="form-row">
+        <label for="node-input-emitSummary" style="width:160px">
+            <i class="fa fa-list"></i> Emite summary
+        </label>
+        <input type="checkbox" id="node-input-emitSummary" style="width:auto">
+        <span style="margin-left:8px; color:#888; font-size:11px">pe Output 3 la fiecare citire</span>
+    </div>
+
+    <hr style="margin:10px 0">
+
+    <div class="form-tips">
+        <b>Input:</b> msg.payload cu <code>Datatype: "NSTATE"</code> si <code>Value: 1|0|-1</code><br><br>
+        <b>Output 1</b> — alarma activa (device offline)<br>
+        <b>Output 2</b> — alarma stearsa (device revenit online)<br>
+        <b>Output 3</b> — summary cu toate device-urile monitorizate<br><br>
+        <b>msg.summary = true</b> — forteaza emiterea summary-ului<br>
+        <b>msg.reset = true</b> — sterge toata starea interna
+    </div>
+
+    <div class="form-row" style="margin-top:16px; border-top:1px solid #e0e0e0; padding-top:8px">
+        <span style="font-size:10px; color:#aaa; font-style:italic">
+            &copy; 2026 &mdash; Mura Mihai &mdash; Cercetare si Dezvoltare &mdash; QM
+        </span>
+    </div>
+
+</script>
+
+<script type="text/html" data-help-name="comm-alarm">
+    <p>Monitorizeaza statusul de comunicatie al device-urilor Modbus si genereaza alarme
+    cand un device pierde comunicatia sau revine online.</p>
+
+    <h3>Mod de functionare</h3>
+    <p>Primeste mesaje cu <code>Datatype: "NSTATE"</code> de la nodul
+    <b>read all meters</b> si urmareste evolutia statusului per device.
+    Alarma se declanseaza dupa N citiri consecutive cu eroare (debounce).</p>
+
+    <h3>Valori NSTATE</h3>
+    <dl class="message-properties">
+        <dt>1 <span class="property-type">OK</span></dt>
+        <dd>Device conectat si raspunde</dd>
+        <dt>0 <span class="property-type">no response</span></dt>
+        <dd>Conexiune posibila dar nu raspunde</dd>
+        <dt>-1 <span class="property-type">cannot connect</span></dt>
+        <dd>Nu se poate stabili conexiunea</dd>
+    </dl>
+
+    <h3>Output 1 — alarma activa</h3>
+    <dl class="message-properties">
+        <dt>payload.id <span class="property-type">string</span></dt>
+        <dd>ID-ul device-ului</dd>
+        <dt>payload.name <span class="property-type">string</span></dt>
+        <dd>Numele device-ului</dd>
+        <dt>payload.event</dt>
+        <dd><code>ALARM</code></dd>
+        <dt>payload.consecutiveBad <span class="property-type">number</span></dt>
+        <dd>Numarul de citiri consecutive cu eroare</dd>
+    </dl>
+
+    <h3>Output 2 — alarma stearsa</h3>
+    <dl class="message-properties">
+        <dt>payload.event</dt>
+        <dd><code>CLEARED</code></dd>
+    </dl>
+
+    <h3>Output 3 — summary</h3>
+    <dl class="message-properties">
+        <dt>payload <span class="property-type">array</span></dt>
+        <dd>Lista cu toate device-urile monitorizate si statusul lor curent</dd>
+    </dl>
+</script>

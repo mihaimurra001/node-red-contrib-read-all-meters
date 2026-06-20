@@ -1,0 +1,127 @@
+<script type="text/javascript">
+    RED.nodes.registerType('win-service-restart', {
+        category: 'Modbus TCP - RTU Meters',
+        color: '#E8A838',
+        defaults: {
+            name:        { value: "" },
+            serviceName: { value: "" },
+            action:      { value: "restart" }
+        },
+        inputs:  1,
+        outputs: 1,
+        icon: 'font-awesome/fa-refresh',
+        label: function () {
+            if (this.name) return this.name;
+            if (this.serviceName) return `${this.action || 'restart'} — ${this.serviceName}`;
+            return 'win service restart';
+        },
+        paletteLabel: function () { return 'win service restart'; },
+        inputLabels:  ['trigger'],
+        outputLabels: ['rezultat']
+    });
+</script>
+
+<script type="text/html" data-template-name="win-service-restart">
+
+    <!-- Name -->
+    <div class="form-row">
+        <label for="node-input-name" style="width:130px">
+            <i class="fa fa-tag"></i> Name
+        </label>
+        <input type="text" id="node-input-name" placeholder="Name">
+    </div>
+
+    <hr style="margin:10px 0">
+
+    <!-- Service Name -->
+    <div class="form-row">
+        <label for="node-input-serviceName" style="width:130px">
+            <i class="fa fa-cogs"></i> Serviciu
+        </label>
+        <input type="text" id="node-input-serviceName"
+               placeholder="ex: Spooler, W32Time, MyService"
+               style="width: calc(100% - 145px)">
+    </div>
+
+    <div class="form-row" style="margin-top:-6px">
+        <div class="form-tips" style="font-size:11px">
+            Numele exact al serviciului Windows (nu Display Name).<br>
+            Poate fi suprascris la runtime via <code>msg.serviceName</code>.
+        </div>
+    </div>
+
+    <!-- Action -->
+    <div class="form-row">
+        <label for="node-input-action" style="width:130px">
+            <i class="fa fa-play-circle"></i> Actiune
+        </label>
+        <select id="node-input-action" style="width: calc(100% - 145px)">
+            <option value="restart">Restart</option>
+            <option value="start">Start</option>
+            <option value="stop">Stop</option>
+        </select>
+    </div>
+
+    <div class="form-row" style="margin-top:-6px">
+        <div class="form-tips" style="font-size:11px">
+            Poate fi suprascris la runtime via <code>msg.action</code>.
+        </div>
+    </div>
+
+    <hr style="margin:10px 0">
+
+    <div class="form-row">
+        <div class="form-tips">
+            <b>Atentie:</b> Node-RED trebuie sa ruleze cu drepturi de
+            <b>Administrator</b> pentru a putea controla servicii Windows.
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="form-row" style="margin-top:16px; border-top:1px solid #e0e0e0; padding-top:8px">
+        <span style="font-size:10px; color:#aaa; font-style:italic">
+            &copy; 2026 &mdash; Mura Mihai &mdash; Cercetare si Dezvoltare &mdash; QM
+        </span>
+    </div>
+
+</script>
+
+<script type="text/html" data-help-name="win-service-restart">
+    <p>Porneste, opreste sau restarteza un serviciu Windows via PowerShell.</p>
+
+    <h3>Configurare</h3>
+    <dl class="message-properties">
+        <dt>Serviciu <span class="property-type">string</span></dt>
+        <dd>Numele serviciului Windows (ServiceName, nu DisplayName).
+            Ex: <code>Spooler</code>, <code>W32Time</code>.</dd>
+        <dt>Actiune <span class="property-type">restart | start | stop</span></dt>
+        <dd>Ce sa faca nodul cand primeste un mesaj.</dd>
+    </dl>
+
+    <h3>Input suprascris la runtime</h3>
+    <dl class="message-properties">
+        <dt>msg.serviceName <span class="property-type">string</span></dt>
+        <dd>Suprascrie serviciul configurat.</dd>
+        <dt>msg.action <span class="property-type">string</span></dt>
+        <dd>Suprascrie actiunea configurata: <code>restart</code>, <code>start</code>, <code>stop</code>.</dd>
+    </dl>
+
+    <h3>Output</h3>
+    <dl class="message-properties">
+        <dt>payload.success <span class="property-type">boolean</span></dt>
+        <dd><code>true</code> daca comanda a reusit.</dd>
+        <dt>payload.service <span class="property-type">string</span></dt>
+        <dd>Numele serviciului utilizat.</dd>
+        <dt>payload.action <span class="property-type">string</span></dt>
+        <dd>Actiunea executata.</dd>
+        <dt>payload.error <span class="property-type">string</span></dt>
+        <dd>Mesajul de eroare (doar daca success = false).</dd>
+    </dl>
+
+    <h3>Cum gasesc numele serviciului?</h3>
+    <p>In PowerShell: <code>Get-Service | Select-Object Name, DisplayName</code></p>
+    <p>Sau in <b>Task Manager → Services</b>, coloana „Name".</p>
+
+    <h3>Cerinta</h3>
+    <p>Node-RED trebuie sa ruleze cu drepturi de <b>Administrator</b>.</p>
+</script>

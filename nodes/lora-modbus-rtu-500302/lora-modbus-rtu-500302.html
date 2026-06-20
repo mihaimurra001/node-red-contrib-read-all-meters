@@ -1,0 +1,222 @@
+<script type="text/javascript">
+    RED.nodes.registerType('lora-modbus-rtu-500302', {
+        category: 'Modbus TCP - RTU Meters',
+        color: '#E9967A',
+        defaults: {
+            name:              { value: '' },
+            qleapId:           { value: 'ROxxxxxx' },
+            unit:              { value: '600-036' },
+            modbusId:          { value: 1,     validate: RED.validators.number() },
+            regStart:          { value: 31003, validate: RED.validators.number() },
+            selectCh:          { value: 'data_1' },
+            indexFix:          { value: 0 },
+            impCf:             { value: 1 },
+            lastRead:          { value: 60,    validate: RED.validators.number() },
+            remoteMonitoring:  { value: false }
+        },
+        inputs:  1,
+        outputs: 2,
+        icon: 'font-awesome/fa-rss',
+        label: function () {
+            const models = { '600-036': 'TX PULSE 600-036', '600-037': 'TX ATEX 600-037' };
+            return this.name || (models[this.unit] || 'LoRa 500-302') + ' [' + (this.qleapId || '?') + ']';
+        },
+        paletteLabel: 'LoRa 500-302',
+        inputLabels:  ['trigger / Modbus response'],
+        outputLabels: ['Modbus request', 'data readings']
+    });
+</script>
+
+<script type="text/html" data-template-name="lora-modbus-rtu-500302">
+
+    <div class="form-row">
+        <label for="node-input-name" style="width:150px">
+            <i class="fa fa-tag"></i> Name
+        </label>
+        <input type="text" id="node-input-name" placeholder="Name">
+    </div>
+
+    <hr style="margin:10px 0">
+
+    <!-- Identity -->
+    <div class="form-row" style="margin-bottom:4px">
+        <label style="width:100%; font-weight:bold; font-size:12px; color:#666">
+            <i class="fa fa-id-card-o"></i> Identificare
+        </label>
+    </div>
+
+    <div class="form-row">
+        <label for="node-input-qleapId" style="width:150px">
+            <i class="fa fa-barcode"></i> QLeap4 ID
+        </label>
+        <input type="text" id="node-input-qleapId" placeholder="ROxxxxxx" style="width:160px">
+    </div>
+
+    <div class="form-row">
+        <label for="node-input-unit" style="width:150px">
+            <i class="fa fa-microchip"></i> Unit model
+        </label>
+        <select id="node-input-unit" style="width:200px">
+            <option value="600-036">TX PULSE 600-036</option>
+            <option value="600-037">TX ATEX 600-037</option>
+        </select>
+    </div>
+
+    <hr style="margin:10px 0">
+
+    <!-- Modbus RTU -->
+    <div class="form-row" style="margin-bottom:4px">
+        <label style="width:100%; font-weight:bold; font-size:12px; color:#666">
+            <i class="fa fa-angle-double-right"></i> Modbus RTU
+        </label>
+    </div>
+
+    <div class="form-row">
+        <label for="node-input-modbusId" style="width:150px">
+            <i class="fa fa-hashtag"></i> Modbus ID
+        </label>
+        <input type="number" id="node-input-modbusId" style="width:60px" min="1" max="255">
+    </div>
+
+    <div class="form-row">
+        <label for="node-input-regStart" style="width:150px">
+            <i class="fa fa-map-marker"></i> RegNr Start
+        </label>
+        <input type="number" id="node-input-regStart" style="width:80px" min="1" max="65535">
+        <span style="margin-left:8px; color:#888; font-size:11px">adresa registru start (default 31003)</span>
+    </div>
+
+    <hr style="margin:10px 0">
+
+    <!-- Data -->
+    <div class="form-row" style="margin-bottom:4px">
+        <label style="width:100%; font-weight:bold; font-size:12px; color:#666">
+            <i class="fa fa-database"></i> Date
+        </label>
+    </div>
+
+    <div class="form-row">
+        <label for="node-input-selectCh" style="width:150px">
+            <i class="fa fa-filter"></i> Select Ch
+        </label>
+        <select id="node-input-selectCh" style="width:120px">
+            <option value="data_1">Data 1</option>
+            <option value="data_2">Data 2</option>
+            <option value="data_3">Data 3</option>
+        </select>
+    </div>
+
+    <div class="form-row">
+        <label for="node-input-indexFix" style="width:150px">
+            <i class="fa fa-sliders"></i> Index sync
+        </label>
+        <input type="number" id="node-input-indexFix" style="width:100px">
+        <span style="margin-left:8px; color:#888; font-size:11px">offset adaugat la valoarea raw</span>
+    </div>
+
+    <div class="form-row">
+        <label for="node-input-impCf" style="width:150px">
+            <i class="fa fa-times-circle"></i> Correction F.
+        </label>
+        <input type="number" id="node-input-impCf" style="width:80px" step="0.001">
+        <span style="margin-left:8px; color:#888; font-size:11px">factor de corectie (ex: 1, 0.5, 2)</span>
+    </div>
+
+    <div class="form-row">
+        <label for="node-input-lastRead" style="width:150px">
+            <i class="fa fa-clock-o"></i> Last Read Limit
+        </label>
+        <input type="number" id="node-input-lastRead" style="width:60px" min="1">
+        <span style="margin-left:8px; color:#888; font-size:11px">minute — date mai vechi = stale</span>
+    </div>
+
+    <hr style="margin:10px 0">
+
+    <!-- Monitoring -->
+    <div class="form-row">
+        <label for="node-input-remoteMonitoring" style="width:150px">
+            <i class="fa fa-eye"></i> Remote monitoring
+        </label>
+        <input type="checkbox" id="node-input-remoteMonitoring" style="width:auto">
+        <span style="margin-left:8px; color:#888; font-size:11px">salveaza ultimul TX in global context</span>
+    </div>
+
+    <hr style="margin:10px 0">
+
+    <div class="form-tips">
+        <b>Mod de utilizare:</b><br>
+        1. Conecteaza un <b>inject/timer</b> la <b>Input</b><br>
+        2. <b>Output 1</b> → nodul <b>Modbus RTU</b><br>
+        3. Raspunsul Modbus → inapoi la <b>Input</b> (loop)<br>
+        4. <b>Output 2</b> → publisher / stocaj date<br><br>
+        <b>Reconnect automat</b> — pana la 3 incercari cu delay aleator 100-1000ms.<br><br>
+        <table style="font-size:11px; width:100%; border-collapse:collapse">
+            <tr style="background:#f0f0f0">
+                <th style="text-align:left; padding:2px 4px">Model</th>
+                <th style="text-align:left; padding:2px 4px">Protocol</th>
+                <th style="text-align:left; padding:2px 4px">Registri</th>
+            </tr>
+            <tr>
+                <td style="padding:2px 4px">TX PULSE 600-036</td>
+                <td style="padding:2px 4px">LoRa / Modbus RTU</td>
+                <td style="padding:2px 4px">fc:3, qty:20</td>
+            </tr>
+            <tr style="background:#f9f9f9">
+                <td style="padding:2px 4px">TX ATEX 600-037</td>
+                <td style="padding:2px 4px">LoRa / Modbus RTU</td>
+                <td style="padding:2px 4px">fc:3, qty:20</td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="form-row" style="margin-top:16px; border-top:1px solid #e0e0e0; padding-top:8px">
+        <span style="font-size:10px; color:#aaa; font-style:italic">
+            &copy; 2026 &mdash; Mura Mihai &mdash; Cercetare si Dezvoltare &mdash; QM
+        </span>
+    </div>
+
+</script>
+
+<script type="text/html" data-help-name="lora-modbus-rtu-500302">
+    <p>Gateway receiver pentru <b>Enless Wireless RX MODBUS RTU 500-302</b>.
+    Citeste date de la transmitatori LoRa (TX PULSE 600-036 / TX ATEX 600-037)
+    prin intermediul unui receptor LoRa conectat via Modbus RTU.</p>
+
+    <h3>Mod de functionare</h3>
+    <ol>
+        <li>Un <b>inject / timer</b> declanseaza nodul</li>
+        <li>Nodul emite cererea Modbus pe <b>Output 1</b></li>
+        <li>Nodul <b>Modbus RTU</b> citeste registrii si returneaza raspunsul</li>
+        <li>Raspunsul intra inapoi in <b>Input</b> al acestui nod</li>
+        <li>Nodul parseaza buffer-ul si emite datele pe <b>Output 2</b></li>
+        <li>In caz de eroare, reincerca automat de pana la 3 ori</li>
+    </ol>
+
+    <h3>Buffer layout (fc:3, qty:20 = 40 bytes)</h3>
+    <dl class="message-properties">
+        <dt>offset 12–15 <span class="property-type">uint32</span></dt>
+        <dd>Data 1 — numar pulsuri canal 1</dd>
+        <dt>offset 18–21 <span class="property-type">uint32</span></dt>
+        <dd>Data 2 — numar pulsuri canal 2</dd>
+        <dt>offset 24–27 <span class="property-type">uint32</span></dt>
+        <dd>Data 3 — numar pulsuri canal 3</dd>
+        <dt>offset 38–39 <span class="property-type">int16</span></dt>
+        <dd>Minute de la ultimul TX al dispozitivului</dd>
+    </dl>
+
+    <h3>Output 1 — cerere Modbus</h3>
+    <dl class="message-properties">
+        <dt>payload.unitid <span class="property-type">number</span></dt>
+        <dt>payload.fc <span class="property-type">3</span></dt>
+        <dt>payload.address <span class="property-type">number</span></dt>
+        <dt>payload.quantity <span class="property-type">20</span></dt>
+    </dl>
+
+    <h3>Output 2 — date citite</h3>
+    <dl class="message-properties">
+        <dt>payload.Value (Id + '0003') <span class="property-type">number</span></dt>
+        <dd>Valoarea pulsurilor: (Data × CorrectionFactor) + IndexSync</dd>
+        <dt>payload.Value (Id + '9999') <span class="property-type">0 | 1</span></dt>
+        <dd>Communication Status: 1=OK, 0=eroare</dd>
+    </dl>
+</script>

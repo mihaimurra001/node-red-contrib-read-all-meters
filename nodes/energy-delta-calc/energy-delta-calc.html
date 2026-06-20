@@ -1,0 +1,127 @@
+<script type="text/javascript">
+    RED.nodes.registerType('energy-delta-calc', {
+        category: 'Modbus TCP - RTU Meters',
+        color: '#5BA55B',
+        defaults: {
+            name:        { value: '' },
+            qleapId:     { value: 'DELTA_001' },
+            meterName:   { value: 'Energy Delta' },
+            measureunit: { value: 'Wh' },
+            maxRollover: { value: 0 },
+            emitPower:   { value: false }
+        },
+        inputs:  1,
+        outputs: 1,
+        icon: 'font-awesome/fa-line-chart',
+        label: function () { return this.name || this.meterName || 'energy delta calc'; },
+        paletteLabel: 'energy delta',
+        inputLabels:  ['index reading'],
+        outputLabels: ['delta / power']
+    });
+</script>
+
+<script type="text/html" data-template-name="energy-delta-calc">
+
+    <div class="form-row">
+        <label for="node-input-name" style="width:140px">
+            <i class="fa fa-tag"></i> Name
+        </label>
+        <input type="text" id="node-input-name" placeholder="Name">
+    </div>
+
+    <hr style="margin:10px 0">
+
+    <div class="form-row">
+        <label for="node-input-qleapId" style="width:140px">
+            <i class="fa fa-barcode"></i> QLeap ID
+        </label>
+        <input type="text" id="node-input-qleapId" placeholder="DELTA_001" style="width:160px">
+    </div>
+
+    <div class="form-row">
+        <label for="node-input-meterName" style="width:140px">
+            <i class="fa fa-pencil"></i> Meter Name
+        </label>
+        <input type="text" id="node-input-meterName" placeholder="Energy Delta" style="width:200px">
+    </div>
+
+    <hr style="margin:10px 0">
+
+    <div class="form-row">
+        <label for="node-input-measureunit" style="width:140px">
+            <i class="fa fa-tag"></i> Unitate intrare
+        </label>
+        <select id="node-input-measureunit" style="width:100px">
+            <option value="Wh">Wh</option>
+            <option value="kWh">kWh</option>
+        </select>
+        <span style="margin-left:8px; color:#888; font-size:11px">unitatea valorii de index din input</span>
+    </div>
+
+    <div class="form-row">
+        <label for="node-input-maxRollover" style="width:140px">
+            <i class="fa fa-refresh"></i> Max Rollover
+        </label>
+        <input type="number" id="node-input-maxRollover" style="width:100px" min="0">
+        <span style="margin-left:8px; color:#888; font-size:11px">valoarea maxima contor (0 = dezactivat)</span>
+    </div>
+
+    <div class="form-row">
+        <label for="node-input-emitPower" style="width:140px">
+            <i class="fa fa-bolt"></i> Emite putere (W)
+        </label>
+        <input type="checkbox" id="node-input-emitPower" style="width:auto">
+        <span style="margin-left:8px; color:#888; font-size:11px">emite si puterea medie calculata</span>
+    </div>
+
+    <hr style="margin:10px 0">
+
+    <div class="form-tips">
+        <b>msg.payload.Value</b> sau <b>msg.payload</b> (number) — indexul de energie<br>
+        <b>msg.reset = true</b> — sterge istoricul<br><br>
+        Prima citire nu genereaza output (nu exista referinta anterioara).<br>
+        Delta este intotdeauna in <b>Wh</b> la output (Id + '0020').<br>
+        Puterea medie in W (Id + '0021') — daca "Emite putere" este bifat.
+    </div>
+
+    <div class="form-row" style="margin-top:16px; border-top:1px solid #e0e0e0; padding-top:8px">
+        <span style="font-size:10px; color:#aaa; font-style:italic">
+            &copy; 2026 &mdash; Mura Mihai &mdash; Cercetare si Dezvoltare &mdash; QM
+        </span>
+    </div>
+
+</script>
+
+<script type="text/html" data-help-name="energy-delta-calc">
+    <p>Calculeaza consumul de energie (delta) intre doua citiri consecutive de index.</p>
+
+    <h3>Proprietati</h3>
+    <dl class="message-properties">
+        <dt>Unitate intrare <span class="property-type">Wh | kWh</span></dt>
+        <dd>Unitatea de masura a valorii de index primite la input</dd>
+        <dt>Max Rollover <span class="property-type">number</span></dt>
+        <dd>Valoarea maxima a contorului inainte de reset (0 = dezactivat). Util pentru contoare cu limita fixa.</dd>
+        <dt>Emite putere <span class="property-type">boolean</span></dt>
+        <dd>Daca activat, emite si puterea medie calculata (W) ca mesaj separat</dd>
+    </dl>
+
+    <h3>Input</h3>
+    <dl class="message-properties">
+        <dt>msg.payload.Value <span class="property-type">number</span></dt>
+        <dd>Indexul de energie (Wh sau kWh conform configuratiei)</dd>
+        <dt>msg.reset <span class="property-type">boolean</span></dt>
+        <dd>Daca <code>true</code>, sterge istoricul stocat</dd>
+    </dl>
+
+    <h3>Output</h3>
+    <dl class="message-properties">
+        <dt>payload.deltaWh <span class="property-type">number</span></dt>
+        <dd>Consumul in Wh fata de citirea anterioara</dd>
+        <dt>payload.deltakWh <span class="property-type">number</span></dt>
+        <dd>Consumul in kWh</dd>
+        <dt>payload.interval <span class="property-type">number</span></dt>
+        <dd>Intervalul de timp in secunde intre citiri</dd>
+        <dt>payload.powerW <span class="property-type">number</span></dt>
+        <dd>Puterea medie in W (daca intervalul este disponibil)</dd>
+    </dl>
+</script>
