@@ -491,7 +491,7 @@ async function readRTUDevices(node, send, devices, date, ModbusRTU, opts) {
         }
 
         // ── Standard equipment types ──────────────────────────────────────────
-        const baudRate = comValue || 9600;
+        const baudRate = comValue || 38400;
         const cfg = RTU_CONFIGS[type];
 
         if (!cfg) { report(`RTU: tip necunoscut ${type} pentru ${qid}`); continue; }
