@@ -32,15 +32,41 @@
                 $('#node-input-devicesJson').val(JSON.stringify(deviceList));
             }
 
+            function updateSelectAll() {
+                var total = deviceList.length;
+                var active = deviceList.filter(function(d){ return d.enabled !== false; }).length;
+                var el = document.getElementById('ext-chk-all');
+                if (!el) return;
+                el.checked = total > 0 && active === total;
+                el.indeterminate = active > 0 && active < total;
+                $('#ext-device-count').text(active + ' / ' + total + ' active');
+            }
+
             function renderTable() {
                 var tbody = $('#ext-device-tbody');
                 tbody.empty();
                 if (deviceList.length === 0) {
-                    tbody.append('<tr><td colspan="9" style="text-align:center;color:#aaa;padding:10px;font-size:11px;font-style:italic">Lista goala — apasa <b>+ Adauga</b> sau <b>Import CSV</b></td></tr>');
+                    tbody.append('<tr><td colspan="10" style="text-align:center;color:#aaa;padding:10px;font-size:11px;font-style:italic">Lista goala — apasa <b>+ Adauga</b> sau <b>Import CSV</b></td></tr>');
+                    updateSelectAll();
                     return;
                 }
                 deviceList.forEach(function(d, i) {
-                    var tr = $('<tr>').css('background', i % 2 === 0 ? '#fff' : '#f9f9f9');
+                    var isActive = d.enabled !== false;
+                    var tr = $('<tr>').css('background', isActive ? (i % 2 === 0 ? '#fff' : '#f9f9f9') : '#fafafa')
+                                     .css('opacity', isActive ? '1' : '0.45');
+                    // Checkbox
+                    var chk = $('<input>').attr('type','checkbox').prop('checked', isActive)
+                        .on('change', (function(idx){ return function(){
+                            deviceList[idx].enabled = this.checked;
+                            saveList();
+                            // update row style in place
+                            var active2 = deviceList[idx].enabled;
+                            $(this).closest('tr').css('opacity', active2 ? '1' : '0.45')
+                                .css('background', active2 ? (idx % 2 === 0 ? '#fff' : '#f9f9f9') : '#fafafa');
+                            updateSelectAll();
+                        }; })(i));
+                    tr.append($('<td>').css({'padding':'2px 6px','text-align':'center','width':'28px'}).append(chk));
+                    // Data columns
                     COLS.forEach(function(col) {
                         var w = (col === 'Name' || col === 'IP' || col === 'COM' || col === 'QLeapId') ? '70px' : '42px';
                         tr.append($('<td>').text(d[col] || '').css({
@@ -49,6 +75,7 @@
                             'white-space': 'nowrap', 'font-size': '11px', 'padding': '3px 4px'
                         }).attr('title', d[col] || ''));
                     });
+                    // Actions
                     var td = $('<td>').css({'padding': '2px 4px', 'white-space': 'nowrap'});
                     $('<button>').addClass('red-ui-button red-ui-button-small').html('&#9998;')
                         .css({'margin-right': '2px', 'padding': '1px 5px'})
@@ -67,8 +94,7 @@
                     tr.append(td);
                     tbody.append(tr);
                 });
-                // count
-                $('#ext-device-count').text(deviceList.length + ' device' + (deviceList.length !== 1 ? '-uri' : ''));
+                updateSelectAll();
             }
 
             function showForm(index) {
@@ -80,13 +106,26 @@
                 $('#ext-dform-Name').focus();
             }
 
+            // Select all / deselect all
+            $(document).on('change', '#ext-chk-all', function() {
+                var checked = this.checked;
+                deviceList.forEach(function(d){ d.enabled = checked; });
+                saveList(); renderTable();
+            });
+
             $('#ext-btn-add').on('click', function() { showForm(-1); });
 
             $('#ext-btn-save').on('click', function() {
                 var d = {};
                 COLS.forEach(function(col) { d[col] = $('#ext-dform-' + col).val().trim(); });
                 if (!d.QLeapId) { alert('QLeapId este obligatoriu!'); $('#ext-dform-QLeapId').focus(); return; }
-                if (editIndex >= 0) { deviceList[editIndex] = d; } else { deviceList.push(d); }
+                if (editIndex >= 0) {
+                    d.enabled = deviceList[editIndex].enabled !== false;
+                    deviceList[editIndex] = d;
+                } else {
+                    d.enabled = true;
+                    deviceList.push(d);
+                }
                 saveList(); renderTable();
                 $('#ext-device-form').slideUp(150);
                 editIndex = -1;
@@ -111,6 +150,7 @@
                         var vals = line.split(',').map(function(v) { return v.trim(); });
                         var obj = {};
                         headers.forEach(function(h, i) { obj[h] = vals[i] || ''; });
+                        obj.enabled = true;
                         return obj;
                     }).filter(function(d) { return d.QLeapId; });
                     if (imported.length === 0) { alert('Niciun device valid gasit (QLeapId lipsa)'); return; }
@@ -259,6 +299,9 @@
             <table style="width:100%; border-collapse:collapse; font-size:11px; min-width:560px">
                 <thead>
                     <tr style="background:#f0f0f0; position:sticky; top:0; z-index:1">
+                        <th style="width:28px; text-align:center; padding:4px">
+                            <input type="checkbox" id="ext-chk-all" title="Selecteaza / Deselecteaza tot">
+                        </th>
                         <th style="padding:4px 4px; text-align:left; font-weight:600; width:70px">Name</th>
                         <th style="padding:4px 4px; text-align:left; font-weight:600; width:60px">Parent</th>
                         <th style="padding:4px 4px; text-align:left; font-weight:600; width:42px">Type</th>

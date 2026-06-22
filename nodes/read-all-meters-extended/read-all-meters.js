@@ -592,14 +592,15 @@ module.exports = function (RED) {
                 devices = msg.payload;
             } else if (opts.dataSource === 'table') {
                 try {
-                    devices = JSON.parse(opts.devicesJson);
+                    const all = JSON.parse(opts.devicesJson);
+                    devices = all.filter(d => d.enabled !== false);
                 } catch (e) {
                     node.status({ fill: 'red', shape: 'ring', text: 'Lista device-uri corupta' });
                     return done('devicesJson invalid: ' + e.message);
                 }
                 if (!Array.isArray(devices) || devices.length === 0) {
-                    node.status({ fill: 'red', shape: 'ring', text: 'Lista device-uri goala' });
-                    return done('Lista device-uri din nod este goala — adauga device-uri in configurare');
+                    node.status({ fill: 'red', shape: 'ring', text: 'Niciun device activ' });
+                    return done('Niciun device activ in lista — bifeaza cel putin un device');
                 }
             } else {
                 // Sursa: fisier CSV
