@@ -432,20 +432,21 @@ async function readRTUDevices(node, send, devices, date, ModbusRTU, opts) {
         const type = parseInt(device.Type);
         const unitId = parseInt(device.ModBusId);
 
-        // COM must have exactly 2 parts: PORT + (baudRate | registerAddress)
-        if (comParts.length !== 2) {
-            report(`RTU: camp COM invalid '${device.COM}' pentru ${qid} — format: PORT VALOARE`);
+        if (comParts.length < 1 || !comParts[0]) {
+            report(`RTU: camp COM gol pentru ${qid}`);
             send(mkStatus(date, qid, -1));
             continue;
         }
 
         const serialPort = comParts[0];
-        const comValue   = parseInt(comParts[1]);
+        // Daca COM are o singura parte (ex: "COM10"), nu exista valoare a doua →
+        // se sare direct la tratarea dupa type cu baud rate default
+        const comValue = comParts.length >= 2 ? parseInt(comParts[1]) : NaN;
 
         // ── Custom single-register request ────────────────────────────────────
-        // Detectat dupa COM: daca valoarea a doua nu e un baud rate standard,
+        // Detectat dupa COM: daca valoarea a doua exista si nu e un baud rate standard,
         // se trateaza ca adresa de registru (1-based), baud fix 38400
-        if (!STANDARD_BAUD_RATES.has(comValue)) {
+        if (!isNaN(comValue) && !STANDARD_BAUD_RATES.has(comValue)) {
             const regAddr = comValue - 1; // 1-based → 0-based
             if (isNaN(regAddr) || regAddr < 0) {
                 report(`RTU Custom: adresa registru invalida '${comParts[1]}' pentru ${qid}`);
