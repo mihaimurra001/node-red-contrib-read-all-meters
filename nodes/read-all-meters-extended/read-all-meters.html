@@ -11,6 +11,7 @@
             tcpDelay:   { value: 150,  validate: RED.validators.number() },
             rtuTimeout: { value: 500,  validate: RED.validators.number() },
             rtuDelay:     { value: 250,  validate: RED.validators.number() },
+            rtuBaudRate:  { value: 38400, validate: RED.validators.number() },
             throwOnError: { value: false }
         },
         inputs:  1,
@@ -161,6 +162,24 @@
         <input type="number" id="node-input-rtuTimeout"
                style="width:80px" min="100" max="30000">
         <span style="margin-left:6px; color:#888; font-size:11px">ms — timp maxim citire registri RTU</span>
+    </div>
+
+    <!-- RTU Baud Rate -->
+    <div class="form-row">
+        <label for="node-input-rtuBaudRate" style="width:130px">
+            <i class="fa fa-tachometer"></i> RTU Baud Rate
+        </label>
+        <select id="node-input-rtuBaudRate" style="width:120px">
+            <option value="1200">1200</option>
+            <option value="2400">2400</option>
+            <option value="4800">4800</option>
+            <option value="9600">9600</option>
+            <option value="19200">19200</option>
+            <option value="38400">38400</option>
+            <option value="57600">57600</option>
+            <option value="115200">115200</option>
+        </select>
+        <span style="margin-left:6px; color:#888; font-size:11px">default cand COM nu specifica baud</span>
     </div>
 
     <!-- RTU Delay -->

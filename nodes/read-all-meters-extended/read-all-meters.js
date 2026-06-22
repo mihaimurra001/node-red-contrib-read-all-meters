@@ -291,45 +291,45 @@ function UMG96RMReadPackRTU(buf, packType, q, date) {
 // ─────────────────────────────────────────────────────────────────────────────
 function CvmNrg96ReadPack(buf, packType, q, date) {
     if (packType === 'ReadPack_1') {
-        const VL1    = buf.readInt32BE(0);
-        const AL1    = buf.readInt32BE(4);
-        const VL2    = buf.readInt32BE(20);
-        const AL2    = buf.readInt32BE(24);
-        const VL3    = buf.readInt32BE(40);
-        const AL3    = buf.readInt32BE(44);
+        const VL1 = buf.readInt32BE(0);
+        const AL1 = buf.readInt32BE(4);
+        const VL2 = buf.readInt32BE(20);
+        const AL2 = buf.readInt32BE(24);
+        const VL3 = buf.readInt32BE(40);
+        const AL3 = buf.readInt32BE(44);
         const kvarL3 = buf.readInt32BE(52);
-        const kWIII  = buf.readInt32BE(60);
-        const PFIII  = buf.readInt32BE(76);
+        const kWIII = buf.readInt32BE(60);
+        const PFIII = buf.readInt32BE(76);
         return [
-            mkR(date, q+'0001', +(VL1/10).toFixed(1),    'L1-N Voltage',   'V',   'EVERY_VALUE', 0, 0),
-            mkR(date, q+'0002', +(VL2/10).toFixed(1),    'L2-N Voltage',   'V',   'EVERY_VALUE', 0, 0),
-            mkR(date, q+'0003', +(VL3/10).toFixed(1),    'L3-N Voltage',   'V',   'EVERY_VALUE', 0, 0),
-            mkR(date, q+'0007', +(AL1/1000).toFixed(3),  'L1 Current',     'A',   'EVERY_VALUE', 0, 0),
-            mkR(date, q+'0008', +(AL2/1000).toFixed(3),  'L2 Current',     'A',   'EVERY_VALUE', 0, 0),
-            mkR(date, q+'0009', +(AL3/1000).toFixed(3),  'L3 Current',     'A',   'EVERY_VALUE', 0, 0),
-            mkR(date, q+'0011', Number(kWIII),            'Active power',   'W',   'EVERY_VALUE', 0, 0),
-            mkR(date, q+'0012', Number(kvarL3),           'Reactive power', 'var', 'EVERY_VALUE', 0, 0),
-            mkR(date, q+'0013', +(PFIII/100).toFixed(2), 'Power factor',   'pf',  'EVERY_VALUE', 0, 0)
+            mkR(date, q + '0001', +(VL1 / 10).toFixed(1), 'L1-N Voltage', 'V', 'EVERY_VALUE', 0, 0),
+            mkR(date, q + '0002', +(VL2 / 10).toFixed(1), 'L2-N Voltage', 'V', 'EVERY_VALUE', 0, 0),
+            mkR(date, q + '0003', +(VL3 / 10).toFixed(1), 'L3-N Voltage', 'V', 'EVERY_VALUE', 0, 0),
+            mkR(date, q + '0007', +(AL1 / 1000).toFixed(3), 'L1 Current', 'A', 'EVERY_VALUE', 0, 0),
+            mkR(date, q + '0008', +(AL2 / 1000).toFixed(3), 'L2 Current', 'A', 'EVERY_VALUE', 0, 0),
+            mkR(date, q + '0009', +(AL3 / 1000).toFixed(3), 'L3 Current', 'A', 'EVERY_VALUE', 0, 0),
+            mkR(date, q + '0011', Number(kWIII), 'Active power', 'W', 'EVERY_VALUE', 0, 0),
+            mkR(date, q + '0012', Number(kvarL3), 'Reactive power', 'var', 'EVERY_VALUE', 0, 0),
+            mkR(date, q + '0013', +(PFIII / 100).toFixed(2), 'Power factor', 'pf', 'EVERY_VALUE', 0, 0)
         ];
     }
     if (packType === 'ReadPack_2') {
         const Freq = buf.readInt32BE(0);
-        const V12  = buf.readInt32BE(4);
-        const V23  = buf.readInt32BE(8);
-        const V31  = buf.readInt32BE(12);
+        const V12 = buf.readInt32BE(4);
+        const V23 = buf.readInt32BE(8);
+        const V31 = buf.readInt32BE(12);
         return [
-            mkR(date, q+'0004', +(V12/10).toFixed(1),  'L1-L2 Voltage', 'V',  'EVERY_VALUE', 0, 0),
-            mkR(date, q+'0005', +(V23/10).toFixed(1),  'L2-L3 Voltage', 'V',  'EVERY_VALUE', 0, 0),
-            mkR(date, q+'0006', +(V31/10).toFixed(1),  'L3-L1 Voltage', 'V',  'EVERY_VALUE', 0, 0),
-            mkR(date, q+'0014', +(Freq/10).toFixed(1), 'Frequency',     'Hz', 'EVERY_VALUE', 0, 0)
+            mkR(date, q + '0004', +(V12 / 10).toFixed(1), 'L1-L2 Voltage', 'V', 'EVERY_VALUE', 0, 0),
+            mkR(date, q + '0005', +(V23 / 10).toFixed(1), 'L2-L3 Voltage', 'V', 'EVERY_VALUE', 0, 0),
+            mkR(date, q + '0006', +(V31 / 10).toFixed(1), 'L3-L1 Voltage', 'V', 'EVERY_VALUE', 0, 0),
+            mkR(date, q + '0014', +(Freq / 10).toFixed(1), 'Frequency', 'Hz', 'EVERY_VALUE', 0, 0)
         ];
     }
     if (packType === 'ReadPack_3') {
         const ActEnImp = buf.readInt32BE(0);
-        const kVAIII   = buf.readInt32BE(12);
+        const kVAIII = buf.readInt32BE(12);
         return [
-            mkR(date, q+'0010', Number(kVAIII),   'Apparent power',                'VA', 'EVERY_VALUE', 0, 0),
-            mkR(date, q+'0015', Number(ActEnImp), 'Imported Active Energy (INDEX)', 'Wh', 'EVERY_VALUE', 0, 1)
+            mkR(date, q + '0010', Number(kVAIII), 'Apparent power', 'VA', 'EVERY_VALUE', 0, 0),
+            mkR(date, q + '0015', Number(ActEnImp), 'Imported Active Energy (INDEX)', 'Wh', 'EVERY_VALUE', 0, 1)
         ];
     }
     return [];
@@ -341,19 +341,19 @@ const STANDARD_BAUD_RATES = new Set([110, 300, 600, 1200, 2400, 4800, 9600, 1440
 
 // Map: type → { fn, startAddresses, quantities }
 const TCP_CONFIGS = {
-    6:  { fn: PAC3XXXReadPack,  starts: [1,  55,  801], qtys: [64, 64, 64] },
+    6: { fn: PAC3XXXReadPack, starts: [1, 55, 801], qtys: [64, 64, 64] },
     11: { fn: UMG96RMReadPackTCP, starts: [19000, 19054], qtys: [64, 64] },
-    21: { fn: CvmNrg96ReadPack, starts: [0,  40,  48],  qtys: [40,  8,  8] }
+    21: { fn: CvmNrg96ReadPack, starts: [0, 40, 48], qtys: [40, 8, 8] }
 };
 const RTU_CONFIGS = {
-    1:  { fn: UPT210ReadPack,     starts: [0, 76, 136],                        qtys: [64, 64, 64]       },
-    2:  { fn: IEM3XXXReadPack,    starts: [2999, 3059, 3109, 3203, 3219],       qtys: [60, 26, 2,  4, 4] },
-    3:  { fn: PM7XXReadPack,      starts: [999, 1053],                          qtys: [42, 52]           },
-    4:  { fn: PM2XXXReadPack,     starts: [2999, 3059, 3109, 3203, 3219],       qtys: [60, 26, 2,  4, 4] },
-    5:  { fn: PM5XXXReadPack,     starts: [2999, 3059, 3109, 3203, 3219],       qtys: [60, 26, 2,  4, 4] },
-    6:  { fn: PAC3XXXReadPack,    starts: [1, 55, 801],                         qtys: [64, 64, 64]       },
-    11: { fn: UMG96RMReadPackRTU, starts: [19000, 19054],                       qtys: [64, 64]           },
-    21: { fn: CvmNrg96ReadPack,   starts: [0, 40, 48],                          qtys: [40,  8,  8]       }
+    1: { fn: UPT210ReadPack, starts: [0, 76, 136], qtys: [64, 64, 64] },
+    2: { fn: IEM3XXXReadPack, starts: [2999, 3059, 3109, 3203, 3219], qtys: [60, 26, 2, 4, 4] },
+    3: { fn: PM7XXReadPack, starts: [999, 1053], qtys: [42, 52] },
+    4: { fn: PM2XXXReadPack, starts: [2999, 3059, 3109, 3203, 3219], qtys: [60, 26, 2, 4, 4] },
+    5: { fn: PM5XXXReadPack, starts: [2999, 3059, 3109, 3203, 3219], qtys: [60, 26, 2, 4, 4] },
+    6: { fn: PAC3XXXReadPack, starts: [1, 55, 801], qtys: [64, 64, 64] },
+    11: { fn: UMG96RMReadPackRTU, starts: [19000, 19054], qtys: [64, 64] },
+    21: { fn: CvmNrg96ReadPack, starts: [0, 40, 48], qtys: [40, 8, 8] }
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -423,6 +423,7 @@ async function readTCPDevices(node, send, devices, date, ModbusRTU, opts) {
 async function readRTUDevices(node, send, devices, date, ModbusRTU, opts) {
     const TIMEOUT = opts.rtuTimeout;
     const DELAY = opts.rtuDelay;
+    const DEFAULT_BAUD = opts.rtuBaudRate;
     const CONN_TIMEOUT = 2000;
     const report = opts.throwOnError ? (m) => node.error(m) : (m) => node.warn(m);
 
@@ -457,7 +458,7 @@ async function readRTUDevices(node, send, devices, date, ModbusRTU, opts) {
             const client = new ModbusRTU();
             try {
                 await Promise.race([
-                    client.connectRTUBuffered(serialPort, { baudRate: 38400, dataBits: 8, stopBits: 1, parity: 'none' }),
+                    client.connectRTUBuffered(serialPort, { baudRate: DEFAULT_BAUD, dataBits: 8, stopBits: 1, parity: 'none' }),
                     timeout(CONN_TIMEOUT)
                 ]);
                 client.setID(unitId);
@@ -491,7 +492,7 @@ async function readRTUDevices(node, send, devices, date, ModbusRTU, opts) {
         }
 
         // ── Standard equipment types ──────────────────────────────────────────
-        const baudRate = comValue || 38400;
+        const baudRate = comValue || DEFAULT_BAUD;
         const cfg = RTU_CONFIGS[type];
 
         if (!cfg) { report(`RTU: tip necunoscut ${type} pentru ${qid}`); continue; }
@@ -560,13 +561,14 @@ module.exports = function (RED) {
 
         // Optiuni configurabile cu valori default
         const opts = {
-            dataSource:   config.dataSource || 'csv',
-            csvPath:      config.csvPath || '',
-            tcpPort:      parseInt(config.tcpPort)     || 502,
-            tcpTimeout:   parseInt(config.tcpTimeout)  || 2000,
-            tcpDelay:     parseInt(config.tcpDelay)    || 150,
-            rtuTimeout:   parseInt(config.rtuTimeout)  || 500,
+            dataSource: config.dataSource || 'csv',
+            csvPath: config.csvPath || '',
+            tcpPort: parseInt(config.tcpPort) || 502,
+            tcpTimeout: parseInt(config.tcpTimeout) || 2000,
+            tcpDelay: parseInt(config.tcpDelay) || 150,
+            rtuTimeout: parseInt(config.rtuTimeout) || 500,
             rtuDelay:     parseInt(config.rtuDelay)    || 250,
+            rtuBaudRate:  parseInt(config.rtuBaudRate) || 38400,
             throwOnError: config.throwOnError === true || config.throwOnError === 'true'
         };
 
