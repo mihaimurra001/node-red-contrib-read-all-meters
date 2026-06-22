@@ -561,8 +561,9 @@ module.exports = function (RED) {
 
         // Optiuni configurabile cu valori default
         const opts = {
-            dataSource: config.dataSource || 'csv',
-            csvPath: config.csvPath || '',
+            dataSource:   config.dataSource   || 'csv',
+            csvPath:      config.csvPath      || '',
+            devicesJson:  config.devicesJson  || '[]',
             tcpPort: parseInt(config.tcpPort) || 502,
             tcpTimeout: parseInt(config.tcpTimeout) || 2000,
             tcpDelay: parseInt(config.tcpDelay) || 150,
@@ -584,12 +585,22 @@ module.exports = function (RED) {
             let devices;
 
             if (opts.dataSource === 'payload') {
-                // Sursa: msg.payload = array JSON
                 if (!Array.isArray(msg.payload) || msg.payload.length === 0) {
                     node.status({ fill: 'red', shape: 'ring', text: 'msg.payload invalid' });
                     return done('msg.payload trebuie sa fie un array de device-uri');
                 }
                 devices = msg.payload;
+            } else if (opts.dataSource === 'table') {
+                try {
+                    devices = JSON.parse(opts.devicesJson);
+                } catch (e) {
+                    node.status({ fill: 'red', shape: 'ring', text: 'Lista device-uri corupta' });
+                    return done('devicesJson invalid: ' + e.message);
+                }
+                if (!Array.isArray(devices) || devices.length === 0) {
+                    node.status({ fill: 'red', shape: 'ring', text: 'Lista device-uri goala' });
+                    return done('Lista device-uri din nod este goala — adauga device-uri in configurare');
+                }
             } else {
                 // Sursa: fisier CSV
                 const csvPath = opts.csvPath || msg.csvPath;
