@@ -176,7 +176,7 @@
         "packName": "ReadPack_3",
         "startAddress": 801,
         "quantity": 64,
-        "description": "Imported Active Energy (Index)"
+        "description": "Imported/Exported Active Energy (Index)"
       }
     ]
   },

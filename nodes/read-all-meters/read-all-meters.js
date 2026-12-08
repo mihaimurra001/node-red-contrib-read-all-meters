@@ -1,6 +1,7 @@
 'use strict';
 
 const fs = require('fs');
+const { poolEvents, withPortLock, acquireRTU, dropRTU, releaseOwner, poolSnapshot, poolKey } = require('../lib/rtu-pool');
 
 // ─────────────────────────────────────────────────────────────────────────────
 // CSV parser simplu (header row required)
@@ -90,7 +91,8 @@ function PAC3XXXReadPack(buf, packType, q, date) {
     }
     if (packType === 'ReadPack_3') {
         return [
-            mkR(date, q + '0015', +Number(buf.readDoubleBE(0).toFixed(0)), 'Imported Active Energy (INDEX)', 'Wh', 'EVERY_VALUE', 0, 1)
+            mkR(date, q + '0015', +Number(buf.readDoubleBE(0).toFixed(0)),  'Imported Active Energy (INDEX)', 'Wh', 'EVERY_VALUE', 0, 1),
+            mkR(date, q + '0016', +Number(buf.readDoubleBE(16).toFixed(0)), 'Exported Active Energy (INDEX)', 'Wh', 'EVERY_VALUE', 0, 1)
         ];
     }
     return [];
@@ -359,10 +361,17 @@ async function readTCPDevices(node, send, devices, date, ModbusRTU, opts) {
     const TIMEOUT = opts.tcpTimeout;
     const DELAY = opts.tcpDelay;
     const PORT = opts.tcpPort;
-    const report = opts.throwOnError ? (m) => node.error(m) : (m) => node.warn(m);
+    const report = (m) => opts.throwOnError ? opts.logErr(m) : opts.logWarn(m);
 
     for (const device of devices) {
-        const ip = device.IP;
+        const rawIp = device.IP || '';
+        // Detectie Serial over TCP: "192.168.1.100:4001" → RTU over TCP
+        // Modbus TCP standard: "192.168.1.100" → MBAP, port 502
+        const colonIdx = rawIp.lastIndexOf(':');
+        const isSerialOverTcp = colonIdx > 0 && colonIdx < rawIp.length - 1 && !rawIp.startsWith('[');
+        const ip = isSerialOverTcp ? rawIp.substring(0, colonIdx) : rawIp;
+        const tcpPort = isSerialOverTcp ? parseInt(rawIp.substring(colonIdx + 1)) : PORT;
+
         const unitId = parseInt(device.ModBusId);
         const qid = device.QLeapId;
         const type = parseInt(device.Type);
@@ -372,7 +381,11 @@ async function readTCPDevices(node, send, devices, date, ModbusRTU, opts) {
 
         const client = new ModbusRTU();
         try {
-            await Promise.race([client.connectTCP(ip, { port: PORT }), timeout(TIMEOUT)]);
+            if (isSerialOverTcp) {
+                await Promise.race([client.connectTcpRTUBuffered(ip, tcpPort), timeout(TIMEOUT)]);
+            } else {
+                await Promise.race([client.connectTCP(ip, { port: tcpPort }), timeout(TIMEOUT)]);
+            }
             client.setID(unitId);
 
             let packsOk = 0;
@@ -404,7 +417,7 @@ async function readTCPDevices(node, send, devices, date, ModbusRTU, opts) {
         } catch (e) {
             // Nu s-a putut conecta deloc
             report(`TCP connect ${ip}: ${e.message}`);
-            send(mkStatus(date, qid, -1));
+            send(mkStatus(date, qid, 0));
             node.status({ fill: 'red', shape: 'ring', text: `TCP ERR ${ip}` });
         } finally {
             try { client.close(); } catch (_) { }
@@ -420,9 +433,10 @@ async function readRTUDevices(node, send, devices, date, ModbusRTU, opts) {
     const TIMEOUT = opts.rtuTimeout;
     const DELAY = opts.rtuDelay;
     const CONN_TIMEOUT = 2000; // connect timeout fix
-    const report = opts.throwOnError ? (m) => node.error(m) : (m) => node.warn(m);
+    const report = (m) => opts.throwOnError ? opts.logErr(m) : opts.logWarn(m);
 
     for (const device of devices) {
+        if (opts.isClosed && opts.isClosed()) return;
         const [serialPort, baudRateStr] = device.COM.split(' ');
         const baudRate = parseInt(baudRateStr) || 9600;
         const unitId = parseInt(device.ModBusId);
@@ -432,12 +446,12 @@ async function readRTUDevices(node, send, devices, date, ModbusRTU, opts) {
 
         if (!cfg) { report(`RTU: tip necunoscut ${type} pentru ${qid}`); continue; }
 
-        const client = new ModbusRTU();
+        let client = null, connOk = false;
         try {
-            await Promise.race([
-                client.connectRTUBuffered(serialPort, { baudRate, dataBits: 8, stopBits: 1, parity: 'none' }),
-                timeout(CONN_TIMEOUT)
-            ]);
+            // Portul vine din pool: ramane deschis intre device-uri (se redeschide doar la schimbare de baud / eroare)
+            client = await acquireRTU(opts.owner, serialPort, baudRate, ModbusRTU, CONN_TIMEOUT);
+            connOk = true;
+            client.setTimeout(Math.max(50, TIMEOUT - 50));
             client.setID(unitId);
 
             let packsOk = 0;
@@ -469,12 +483,10 @@ async function readRTUDevices(node, send, devices, date, ModbusRTU, opts) {
         } catch (e) {
             // Portul serial nu s-a putut deschide / timeout la conectare
             report(`RTU connect ${serialPort}: ${e.message}`);
-            send(mkStatus(date, qid, -1));
+            send(mkStatus(date, qid, 0));
             node.status({ fill: 'red', shape: 'ring', text: `RTU ERR ${serialPort}` });
         } finally {
-            if (client.isOpen) {
-                try { await client.close(); } catch (_) { }
-            }
+            if (!connOk || !client.isOpen) await dropRTU(serialPort);
         }
         await delay(DELAY);
     }
@@ -506,12 +518,91 @@ module.exports = function (RED) {
             tcpDelay:     parseInt(config.tcpDelay)    || 150,
             rtuTimeout:   parseInt(config.rtuTimeout)  || 500,
             rtuDelay:     parseInt(config.rtuDelay)    || 250,
-            throwOnError: config.throwOnError === true || config.throwOnError === 'true'
+            throwOnError: config.throwOnError === true || config.throwOnError === 'true',
+            keepOpen:     config.keepOpen === undefined ? true : (config.keepOpen === true || config.keepOpen === 'true'),
+            logWarn:      (m) => { if (logFlags.warn)  node.warn(m); },
+            logErr:       (m) => { if (logFlags.error) node.error(m); },
+            owner:        node.id,
+            isClosed:     () => closing
+        };
+        let closing = false;
+        const logFlags = {
+            warn:  config.logWarn  === undefined ? true : (config.logWarn  === true || config.logWarn  === 'true'),
+            error: config.logError === undefined ? true : (config.logError === true || config.logError === 'true'),
+            info:  config.logInfo  === true || config.logInfo === 'true'
         };
 
+        // Output 2 — COM-urile tinute deschise de acest nod
+        let lastPorts = new Set();
+        function emitPorts(event, port) {
+            if (closing) return;
+            const ports = poolSnapshot(node.id);
+            lastPorts = new Set(ports.map(x => poolKey(x.port)));
+            node.send([null, {
+                topic: 'COM/STATUS',
+                payload: { event, port: port || null, timestamp: new Date().toISOString(), count: ports.length, ports }
+            }]);
+        }
+        function onPoolChange(event, port) {
+            if (closing) return;
+            const k = poolKey(port);
+            const mine = event === 'opened' ? poolSnapshot(node.id).some(x => poolKey(x.port) === k) : lastPorts.has(k);
+            if (!mine) return;   // port al altui nod
+            if (logFlags.info) node.log(`COM ${port}: ${event}`);
+            emitPorts(event, port);
+        }
+        poolEvents.on('change', onPoolChange);
+
+        node.on('close', async function (removed, done) {
+            if (typeof removed === 'function') { done = removed; }
+            closing = true;
+            poolEvents.removeListener('change', onPoolChange);
+            try { await releaseOwner(node.id); } catch (_) { }
+            if (done) done();
+        });
+
+        // ── Verificare initiala la activare: deschide COM-urile din CSV si le tine deschise ──
+        // (pentru msg.payload porturile se deschid la prima citire)
+        (async function prewarm() {
+            if (!ModbusRTU || !opts.keepOpen || opts.dataSource !== 'csv' || !opts.csvPath) return;
+            let list;
+            try { list = parseCSV(fs.readFileSync(opts.csvPath, 'utf8')); }
+            catch (e) { opts.logWarn('Verificare initiala COM: ' + e.message); return; }
+            const ports = new Map();
+            for (const d of list) {
+                if (!d.COM || !d.ModBusId) continue;
+                const [port, b] = d.COM.trim().split(/\s+/);
+                if (port && !ports.has(poolKey(port))) ports.set(poolKey(port), { port, baud: parseInt(b) || 9600 });
+            }
+            for (const { port, baud } of ports.values()) {
+                if (closing) return;
+                try { await withPortLock(port, () => closing ? null : acquireRTU(node.id, port, baud, ModbusRTU, 2000)); }
+                catch (e) { opts.logWarn(`COM ${port} nu s-a putut deschide la activare: ${e.message} (se reincearca la prima citire)`); }
+            }
+        })();
+
+        let busy = false;
         node.on('input', async function (msg, send, done) {
             send = send || node.send.bind(node);
             done = done || function (err) { if (err) node.error(err, msg); };
+
+            // Un singur ciclu de citire la un moment dat — declansarile noi sunt ignorate pana se termina cel curent
+            if (busy) {
+                opts.logWarn('Citire anterioara inca in curs — declansare ignorata');
+                return done();
+            }
+            busy = true;
+            try {
+                await runCycle(msg, send, done);
+            } finally {
+                // Fara "tine COM deschis": porturile se inchid la finalul fiecarui ciclu
+                if (!opts.keepOpen) { try { await releaseOwner(node.id); } catch (_) { } }
+                emitPorts('cycle');
+                busy = false;
+            }
+        });
+
+        async function runCycle(msg, send, done) {
 
             if (!ModbusRTU) {
                 node.status({ fill: 'red', shape: 'ring', text: 'modbus-serial lipsa' });
@@ -552,8 +643,17 @@ module.exports = function (RED) {
             node.status({ fill: 'blue', shape: 'dot', text: `Citire ${devices.length} contoare...` });
 
             try {
-                await readTCPDevices(node, send, tcpDevices, new Date(), ModbusRTU, opts);
-                await readRTUDevices(node, send, rtuDevices, new Date(), ModbusRTU, opts);
+                const readDate = new Date();
+                const rtuByPort = {};
+                for (const d of rtuDevices) {
+                    const port = d.COM.trim().split(/\s+/)[0];
+                    (rtuByPort[port] = rtuByPort[port] || []).push(d);
+                }
+                await Promise.all([
+                    readTCPDevices(node, send, tcpDevices, readDate, ModbusRTU, opts),
+                    ...Object.entries(rtuByPort).map(([port, pg]) =>
+                        withPortLock(port, () => readRTUDevices(node, send, pg, readDate, ModbusRTU, opts)))
+                ]);
                 node.status({ fill: 'green', shape: 'dot', text: `OK ${new Date().toLocaleTimeString()}` });
             } catch (e) {
                 node.status({ fill: 'red', shape: 'ring', text: 'Eroare citire' });
@@ -561,7 +661,7 @@ module.exports = function (RED) {
             }
 
             done();
-        });
+        }
     }
 
     RED.nodes.registerType('read-all-meters', ReadAllMetersNode);

@@ -11,15 +11,19 @@
             tcpDelay:   { value: 150,  validate: RED.validators.number() },
             rtuTimeout: { value: 500,  validate: RED.validators.number() },
             rtuDelay:     { value: 250,  validate: RED.validators.number() },
-            throwOnError: { value: false }
+            throwOnError: { value: false },
+            keepOpen: { value: true },
+            logWarn:  { value: true },
+            logError: { value: true },
+            logInfo:  { value: false }
         },
         inputs:  1,
-        outputs: 1,
+        outputs: 2,
         icon: 'font-awesome/fa-usd',
         label: function()        { return this.name || 'read all meters'; },
         paletteLabel: function() { return 'read all meters'; },
         inputLabels:  ['trigger'],
-        outputLabels: ['readings'],
+        outputLabels: ['readings', 'COM deschise'],
         oneditprepare: function() {
             // Arata/ascunde campul CSV path in functie de sursa selectata
             function toggleSource() {
@@ -181,6 +185,35 @@
         </span>
     </div>
 
+    <hr style="margin:10px 0">
+
+    <!-- Keep COM open -->
+    <div class="form-row">
+        <label for="node-input-keepOpen" style="width:130px"><i class="fa fa-plug"></i> Tine COM deschis</label>
+        <input type="checkbox" id="node-input-keepOpen" style="width:auto; margin-top:4px">
+        <span style="margin-left:8px; color:#666; font-size:12px">
+            Porturile COM se deschid la activare si raman deschise cat timp nodul e activ<br>
+            <span style="font-size:11px; color:#999">Debifat: portul se inchide la finalul fiecarui ciclu</span>
+        </span>
+    </div>
+
+    <!-- Loguri -->
+    <div class="form-row">
+        <label for="node-input-logWarn" style="width:130px"><i class="fa fa-exclamation-triangle"></i> Log Warn</label>
+        <input type="checkbox" id="node-input-logWarn" style="width:auto; margin-top:4px">
+        <span style="margin-left:8px; color:#666; font-size:12px">Afiseaza <code>node.warn()</code> in Debug</span>
+    </div>
+    <div class="form-row">
+        <label for="node-input-logError" style="width:130px"><i class="fa fa-times-circle"></i> Log Error</label>
+        <input type="checkbox" id="node-input-logError" style="width:auto; margin-top:4px">
+        <span style="margin-left:8px; color:#666; font-size:12px">Afiseaza <code>node.error()</code> in Debug (cand &bdquo;node.error&rdquo; e bifat)</span>
+    </div>
+    <div class="form-row">
+        <label for="node-input-logInfo" style="width:130px"><i class="fa fa-info-circle"></i> Log Info</label>
+        <input type="checkbox" id="node-input-logInfo" style="width:auto; margin-top:4px">
+        <span style="margin-left:8px; color:#666; font-size:12px">Log la deschiderea / inchiderea COM-urilor</span>
+    </div>
+
     <!-- Footer branding -->
     <div class="form-row" style="margin-top:16px; border-top:1px solid #e0e0e0; padding-top:8px">
         <span style="font-size:10px; color:#aaa; font-style:italic">
@@ -213,6 +246,10 @@
         <dt>RTU Delay <span class="property-type">ms</span></dt>
         <dd>Pauza intre doua device-uri RTU consecutive. Default: <code>250ms</code></dd>
     </dl>
+
+    <h3>Output 2 — COM deschise</h3>
+    <p><code>msg.payload = { event, port, timestamp, count, ports[] }</code> la deschiderea/inchiderea unui port
+       (<code>opened</code>, <code>dropped</code>, <code>closed</code>) si la finalul fiecarui ciclu (<code>cycle</code>).</p>
 
     <h3>Output msg</h3>
     <dl class="message-properties">

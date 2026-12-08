@@ -1,3 +1,7 @@
 build-subflow.js
 *.tgz
 subflow.json
+devices_roro.csv
+nodes/read-all-meters-extended copy/
+**/IDEAS.md
+*.zip

@@ -1,6 +1,6 @@
 {
   "name": "node-red-contrib-read-all-meters",
-  "version": "1.0.13",
+  "version": "1.0.25",
   "description": "Node-RED nodes pentru citirea contoarelor electrice via Modbus TCP/RTU, scanare bus RTU, numarare pulsuri S0, alarmare comunicatie si gateway LoRa Enless Wireless",
   "keywords": [
     "node-red",
@@ -22,18 +22,24 @@
   "license": "MIT",
   "node-red": {
     "nodes": {
-      "read-all-meters":          "nodes/read-all-meters/read-all-meters.js",
+      "read-all-meters": "nodes/read-all-meters/read-all-meters.js",
       "read-all-meters-extended": "nodes/read-all-meters-extended/read-all-meters.js",
       "modbus-rtu-scanner": "nodes/modbus-rtu-scanner/modbus-rtu-scanner.js",
-      "s0-pulse-counter":   "nodes/s0-pulse-counter/s0-pulse-counter.js",
-      "energy-delta-calc":  "nodes/energy-delta-calc/energy-delta-calc.js",
-      "modbus-pulse-reader":"nodes/modbus-pulse-reader/modbus-pulse-reader.js",
-      "comm-alarm":              "nodes/comm-alarm/comm-alarm.js",
-      "lora-modbus-rtu-500302":  "nodes/lora-modbus-rtu-500302/lora-modbus-rtu-500302.js",
-      "win-service-restart":     "nodes/win-service-restart/win-service-restart.js"
+      "s0-pulse-counter": "nodes/s0-pulse-counter/s0-pulse-counter.js",
+      "energy-delta-calc": "nodes/energy-delta-calc/energy-delta-calc.js",
+      "modbus-pulse-reader": "nodes/modbus-pulse-reader/modbus-pulse-reader.js",
+      "comm-alarm": "nodes/comm-alarm/comm-alarm.js",
+      "lora-modbus-rtu-500302": "nodes/lora-modbus-rtu-500302/lora-modbus-rtu-500302.js",
+      "win-service-restart": "nodes/win-service-restart/win-service-restart.js",
+      "email-alert": "nodes/email-alert/email-alert.js",
+      "win-service-status": "nodes/win-service-status/win-service-status.js"
     }
   },
   "dependencies": {
-    "modbus-serial": "^8.0.0"
-  }
+    "modbus-serial": "^8.0.0",
+    "nodemailer": "^6.9.0"
+  },
+  "bundleDependencies": [
+    "nodemailer"
+  ]
 }

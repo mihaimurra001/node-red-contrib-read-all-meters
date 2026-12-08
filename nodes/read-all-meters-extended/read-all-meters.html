@@ -3,29 +3,72 @@
         category: 'Modbus TCP - RTU Meters',
         color: '#3FADB5',
         defaults: {
-            name:         { value: "" },
-            dataSource:   { value: "csv" },
-            csvPath:      { value: "" },
-            devicesJson:  { value: "[]" },
-            tcpPort:      { value: 502,   validate: RED.validators.number() },
-            tcpTimeout:   { value: 2000,  validate: RED.validators.number() },
-            tcpDelay:     { value: 150,   validate: RED.validators.number() },
-            rtuTimeout:   { value: 500,   validate: RED.validators.number() },
-            rtuDelay:     { value: 250,   validate: RED.validators.number() },
-            rtuBaudRate:  { value: 38400, validate: RED.validators.number() },
-            throwOnError: { value: false }
+            name: { value: "" },
+            dataSource: { value: "csv" },
+            csvPath: { value: "" },
+            devicesJson: { value: "[]" },
+            tcpPort: { value: 502, validate: RED.validators.number() },
+            tcpTimeout: { value: 2000, validate: RED.validators.number() },
+            tcpDelay: { value: 150, validate: RED.validators.number() },
+            rtuTimeout: { value: 500, validate: RED.validators.number() },
+            rtuDelay: { value: 250, validate: RED.validators.number() },
+            rtuBaudRate: { value: 38400, validate: RED.validators.number() },
+            throwOnError: { value: false },
+            keepOpen: { value: true },
+            logWarn:  { value: true },
+            logError: { value: true },
+            logInfo:  { value: false },
+            retryCount: { value: 0, validate: RED.validators.number() },
+            schedType:     { value: 'none' },
+            schedInterval: { value: 10, validate: RED.validators.number() },
+            schedUnit:     { value: 'seconds' },
+            schedFrom:     { value: '' },
+            schedTo:       { value: '' }
         },
-        inputs:  1,
-        outputs: 1,
+        inputs: 1,
+        outputs: 3,
         icon: 'font-awesome/fa-usd',
-        label: function()        { return this.name || 'read all meters extended'; },
-        paletteLabel: function() { return 'read all meters extended'; },
-        inputLabels:  ['trigger'],
-        outputLabels: ['readings'],
-        oneditprepare: function() {
-            var COLS = ['Name','Parent','Type','ModBusId','IP','COM','QLeapId','Order'];
+        label: function () { return this.name || 'read all meters extended'; },
+        paletteLabel: function () { return 'read all meters extended'; },
+        inputLabels: ['trigger'],
+        outputLabels: ['readings', 'stats', 'COM deschise'],
+        button: {
+            onclick: function () {
+                var node = this;
+                $.ajax({
+                    url: 'read-all-meters-extended/' + node.id + '/trigger',
+                    type: 'POST',
+                    success: function () {
+                        RED.notify('Citire declansata: ' + (node.name || 'read all meters extended'), { type: 'success', timeout: 2000 });
+                    },
+                    error: function (err) {
+                        RED.notify('Eroare declansare: ' + err.status, { type: 'error' });
+                    }
+                });
+            }
+        },
+        oneditsave: function () {
+            if (!$('#ext-sched-window-chk').prop('checked')) {
+                $('#node-input-schedFrom').val('');
+                $('#node-input-schedTo').val('');
+            }
+        },
+        oneditprepare: function () {
+            var tabs = RED.tabs.create({
+                id: 'ext-tabs',
+                onchange: function (tab) {
+                    $('.ext-tab-panel').hide();
+                    $('#' + tab.id).show();
+                }
+            });
+            tabs.addTab({ id: 'ext-tab-devices',  label: 'Dispozitive' });
+            tabs.addTab({ id: 'ext-tab-comm',     label: 'Comunicatie' });
+            tabs.addTab({ id: 'ext-tab-behavior', label: 'Comportament' });
+            tabs.addTab({ id: 'ext-tab-logs',     label: 'Loguri' });
+
+            var COLS = ['Name', 'Parent', 'Type', 'ModBusId', 'IP', 'COM', 'QLeapId', 'Order'];
             var deviceList = [];
-            try { deviceList = JSON.parse($('#node-input-devicesJson').val() || '[]'); } catch(e) { deviceList = []; }
+            try { deviceList = JSON.parse($('#node-input-devicesJson').val() || '[]'); } catch (e) { deviceList = []; }
             var editIndex = -1;
 
             function saveList() {
@@ -34,7 +77,7 @@
 
             function updateSelectAll() {
                 var total = deviceList.length;
-                var active = deviceList.filter(function(d){ return d.enabled !== false; }).length;
+                var active = deviceList.filter(function (d) { return d.enabled !== false; }).length;
                 var el = document.getElementById('ext-chk-all');
                 if (!el) return;
                 el.checked = total > 0 && active === total;
@@ -50,24 +93,26 @@
                     updateSelectAll();
                     return;
                 }
-                deviceList.forEach(function(d, i) {
+                deviceList.forEach(function (d, i) {
                     var isActive = d.enabled !== false;
                     var tr = $('<tr>').css('background', isActive ? (i % 2 === 0 ? '#fff' : '#f9f9f9') : '#fafafa')
-                                     .css('opacity', isActive ? '1' : '0.45');
+                        .css('opacity', isActive ? '1' : '0.45');
                     // Checkbox
-                    var chk = $('<input>').attr('type','checkbox').prop('checked', isActive)
-                        .on('change', (function(idx){ return function(){
-                            deviceList[idx].enabled = this.checked;
-                            saveList();
-                            // update row style in place
-                            var active2 = deviceList[idx].enabled;
-                            $(this).closest('tr').css('opacity', active2 ? '1' : '0.45')
-                                .css('background', active2 ? (idx % 2 === 0 ? '#fff' : '#f9f9f9') : '#fafafa');
-                            updateSelectAll();
-                        }; })(i));
-                    tr.append($('<td>').css({'padding':'2px 6px','text-align':'center','width':'28px'}).append(chk));
+                    var chk = $('<input>').attr('type', 'checkbox').prop('checked', isActive)
+                        .on('change', (function (idx) {
+                            return function () {
+                                deviceList[idx].enabled = this.checked;
+                                saveList();
+                                // update row style in place
+                                var active2 = deviceList[idx].enabled;
+                                $(this).closest('tr').css('opacity', active2 ? '1' : '0.45')
+                                    .css('background', active2 ? (idx % 2 === 0 ? '#fff' : '#f9f9f9') : '#fafafa');
+                                updateSelectAll();
+                            };
+                        })(i));
+                    tr.append($('<td>').css({ 'padding': '2px 6px', 'text-align': 'center', 'width': '28px' }).append(chk));
                     // Data columns
-                    COLS.forEach(function(col) {
+                    COLS.forEach(function (col) {
                         var w = (col === 'Name' || col === 'IP' || col === 'COM' || col === 'QLeapId') ? '70px' : '42px';
                         tr.append($('<td>').text(d[col] || '').css({
                             'max-width': w, 'width': w,
@@ -76,20 +121,22 @@
                         }).attr('title', d[col] || ''));
                     });
                     // Actions
-                    var td = $('<td>').css({'padding': '2px 4px', 'white-space': 'nowrap'});
+                    var td = $('<td>').css({ 'padding': '2px 4px', 'white-space': 'nowrap' });
                     $('<button>').addClass('red-ui-button red-ui-button-small').html('&#9998;')
-                        .css({'margin-right': '2px', 'padding': '1px 5px'})
-                        .on('click', (function(idx){ return function() { showForm(idx); }; })(i))
+                        .css({ 'margin-right': '2px', 'padding': '1px 5px' })
+                        .on('click', (function (idx) { return function () { showForm(idx); }; })(i))
                         .appendTo(td);
                     $('<button>').addClass('red-ui-button red-ui-button-small').html('&#10005;')
-                        .css({'padding': '1px 5px', 'color': '#c00'})
-                        .on('click', (function(idx, name){ return function() {
-                            if (confirm('Stergi "' + (name || 'device') + '"?')) {
-                                deviceList.splice(idx, 1);
-                                saveList(); renderTable();
-                                if (editIndex === idx) { $('#ext-device-form').hide(); editIndex = -1; }
-                            }
-                        }; })(i, d.Name || d.QLeapId))
+                        .css({ 'padding': '1px 5px', 'color': '#c00' })
+                        .on('click', (function (idx, name) {
+                            return function () {
+                                if (confirm('Stergi "' + (name || 'device') + '"?')) {
+                                    deviceList.splice(idx, 1);
+                                    saveList(); renderTable();
+                                    if (editIndex === idx) { $('#ext-device-form').hide(); editIndex = -1; }
+                                }
+                            };
+                        })(i, d.Name || d.QLeapId))
                         .appendTo(td);
                     tr.append(td);
                     tbody.append(tr);
@@ -100,24 +147,24 @@
             function showForm(index) {
                 editIndex = index;
                 var d = index >= 0 ? deviceList[index] : {};
-                COLS.forEach(function(col) { $('#ext-dform-' + col).val(d[col] || ''); });
+                COLS.forEach(function (col) { $('#ext-dform-' + col).val(d[col] || ''); });
                 $('#ext-form-title').text(index >= 0 ? 'Editeaza device' : 'Device nou');
                 $('#ext-device-form').slideDown(150);
                 $('#ext-dform-Name').focus();
             }
 
             // Select all / deselect all
-            $(document).on('change', '#ext-chk-all', function() {
+            $(document).on('change', '#ext-chk-all', function () {
                 var checked = this.checked;
-                deviceList.forEach(function(d){ d.enabled = checked; });
+                deviceList.forEach(function (d) { d.enabled = checked; });
                 saveList(); renderTable();
             });
 
-            $('#ext-btn-add').on('click', function() { showForm(-1); });
+            $('#ext-btn-add').on('click', function () { showForm(-1); });
 
-            $('#ext-btn-save').on('click', function() {
+            $('#ext-btn-save').on('click', function () {
                 var d = {};
-                COLS.forEach(function(col) { d[col] = $('#ext-dform-' + col).val().trim(); });
+                COLS.forEach(function (col) { d[col] = $('#ext-dform-' + col).val().trim(); });
                 if (!d.QLeapId) { alert('QLeapId este obligatoriu!'); $('#ext-dform-QLeapId').focus(); return; }
                 if (editIndex >= 0) {
                     d.enabled = deviceList[editIndex].enabled !== false;
@@ -131,28 +178,28 @@
                 editIndex = -1;
             });
 
-            $('#ext-btn-cancel').on('click', function() {
+            $('#ext-btn-cancel').on('click', function () {
                 $('#ext-device-form').slideUp(150);
                 editIndex = -1;
             });
 
             // Import CSV
-            $('#ext-btn-import').on('click', function() { $('#ext-input-csv').val('').click(); });
-            $('#ext-input-csv').on('change', function() {
+            $('#ext-btn-import').on('click', function () { $('#ext-input-csv').val('').click(); });
+            $('#ext-input-csv').on('change', function () {
                 var file = this.files[0];
                 if (!file) return;
                 var reader = new FileReader();
-                reader.onload = function(e) {
-                    var lines = e.target.result.split(/\r?\n/).filter(function(l) { return l.trim(); });
+                reader.onload = function (e) {
+                    var lines = e.target.result.split(/\r?\n/).filter(function (l) { return l.trim(); });
                     if (lines.length < 2) { alert('CSV invalid sau gol'); return; }
-                    var headers = lines[0].split(',').map(function(h) { return h.trim(); });
-                    var imported = lines.slice(1).map(function(line) {
-                        var vals = line.split(',').map(function(v) { return v.trim(); });
+                    var headers = lines[0].split(',').map(function (h) { return h.trim(); });
+                    var imported = lines.slice(1).map(function (line) {
+                        var vals = line.split(',').map(function (v) { return v.trim(); });
                         var obj = {};
-                        headers.forEach(function(h, i) { obj[h] = vals[i] || ''; });
+                        headers.forEach(function (h, i) { obj[h] = vals[i] || ''; });
                         obj.enabled = true;
                         return obj;
-                    }).filter(function(d) { return d.QLeapId; });
+                    }).filter(function (d) { return d.QLeapId; });
                     if (imported.length === 0) { alert('Niciun device valid gasit (QLeapId lipsa)'); return; }
                     var msg = 'Inlocuiesti lista curenta (' + deviceList.length + ' device-uri)\ncu ' + imported.length + ' din CSV?';
                     if (deviceList.length === 0 || confirm(msg)) {
@@ -165,16 +212,16 @@
             });
 
             // Export CSV
-            $('#ext-btn-export-csv').on('click', function() {
+            $('#ext-btn-export-csv').on('click', function () {
                 if (deviceList.length === 0) { alert('Lista este goala'); return; }
-                var rows = deviceList.map(function(d) {
-                    return COLS.map(function(c) { return (d[c] || '').toString().replace(/,/g, ';'); }).join(',');
+                var rows = deviceList.map(function (d) {
+                    return COLS.map(function (c) { return (d[c] || '').toString().replace(/,/g, ';'); }).join(',');
                 });
                 dlFile('devices.csv', [COLS.join(',')].concat(rows).join('\r\n'), 'text/csv');
             });
 
             // Export JSON
-            $('#ext-btn-export-json').on('click', function() {
+            $('#ext-btn-export-json').on('click', function () {
                 if (deviceList.length === 0) { alert('Lista este goala'); return; }
                 dlFile('devices.json', JSON.stringify(deviceList, null, 2), 'application/json');
             });
@@ -185,7 +232,7 @@
                 a.download = name;
                 document.body.appendChild(a);
                 a.click();
-                setTimeout(function() { document.body.removeChild(a); }, 100);
+                setTimeout(function () { document.body.removeChild(a); }, 100);
             }
 
             // Toggle source sections
@@ -199,26 +246,49 @@
             $('#node-input-dataSource').on('change', toggleSource);
             toggleSource();
             renderTable();
+
+            // ── Scheduler UI ──────────────────────────────────────────────────
+            function toggleSchedType() {
+                $('#ext-sched-interval-row').toggle($('#node-input-schedType').val() === 'interval');
+            }
+            function toggleSchedWindow() {
+                var on = $('#ext-sched-window-chk').prop('checked');
+                $('#node-input-schedFrom, #node-input-schedTo')
+                    .prop('disabled', !on)
+                    .css('opacity', on ? '1' : '0.4');
+            }
+            $('#node-input-schedType').on('change', toggleSchedType);
+            $('#ext-sched-window-chk').on('change', toggleSchedWindow);
+            // Restaureaza starea la redeschidere
+            var hasWindow = ($('#node-input-schedFrom').val() || '') !== '';
+            $('#ext-sched-window-chk').prop('checked', hasWindow);
+            toggleSchedType();
+            toggleSchedWindow();
         }
     });
 </script>
 
 <script type="text/html" data-template-name="read-all-meters-extended">
 
-    <!-- Hidden storage for device list -->
-    <input type="hidden" id="node-input-devicesJson">
+<!-- Hidden storage -->
+<input type="hidden" id="node-input-devicesJson">
 
-    <!-- Name -->
-    <div class="form-row">
-        <label for="node-input-name" style="width:130px">
-            <i class="fa fa-tag"></i> Name
-        </label>
-        <input type="text" id="node-input-name" placeholder="Name">
-    </div>
+<!-- Name — mereu vizibil -->
+<div class="form-row">
+    <label for="node-input-name" style="width:130px">
+        <i class="fa fa-tag"></i> Name
+    </label>
+    <input type="text" id="node-input-name" placeholder="Name">
+</div>
 
-    <hr style="margin:10px 0">
+<!-- Tab bar — populat din JS via tabs.addTab() -->
+<div class="form-row" style="margin-bottom:0">
+    <ul style="margin-bottom:20px" id="ext-tabs"></ul>
+</div>
 
-    <!-- Sursa date -->
+<!-- ═══ TAB 1: Dispozitive ═══ -->
+<div id="ext-tab-devices" class="ext-tab-panel">
+
     <div class="form-row">
         <label for="node-input-dataSource" style="width:130px">
             <i class="fa fa-database"></i> Sursa date
@@ -230,17 +300,13 @@
         </select>
     </div>
 
-    <!-- CSV Path -->
     <div class="form-row" id="row-csvPath">
         <label for="node-input-csvPath" style="width:130px">
             <i class="fa fa-file-text-o"></i> CSV Path
         </label>
-        <input type="text" id="node-input-csvPath"
-               placeholder="C:\Equipments\meters.csv"
-               style="width: calc(100% - 145px)">
+        <input type="text" id="node-input-csvPath" placeholder="C:\Equipments\meters.csv" style="width: calc(100% - 145px)">
     </div>
 
-    <!-- Tip CSV -->
     <div class="form-row" id="row-csvTip">
         <div class="form-tips">
             <b>Tipuri suportate:</b><br>
@@ -250,14 +316,14 @@
                     <th style="padding:3px 6px; text-align:left">Model</th>
                     <th style="padding:3px 6px; text-align:left">Protocol</th>
                 </tr>
-                <tr><td style="padding:3px 6px">1</td>  <td style="padding:3px 6px">UPT210</td>           <td style="padding:3px 6px">RTU</td></tr>
-                <tr><td style="padding:3px 6px">2</td>  <td style="padding:3px 6px">Schneider IEM3XXX</td><td style="padding:3px 6px">RTU</td></tr>
-                <tr><td style="padding:3px 6px">3</td>  <td style="padding:3px 6px">Schneider PM7XX</td>  <td style="padding:3px 6px">RTU</td></tr>
-                <tr><td style="padding:3px 6px">4</td>  <td style="padding:3px 6px">Schneider PM2XXX</td> <td style="padding:3px 6px">RTU</td></tr>
-                <tr><td style="padding:3px 6px">5</td>  <td style="padding:3px 6px">Schneider PM5XXX</td> <td style="padding:3px 6px">RTU</td></tr>
-                <tr><td style="padding:3px 6px">6</td>  <td style="padding:3px 6px">Siemens PAC3XXX / PAC2XXX</td><td style="padding:3px 6px">TCP/RTU</td></tr>
-                <tr><td style="padding:3px 6px">11</td> <td style="padding:3px 6px">Janitza UMG96RM</td>  <td style="padding:3px 6px">TCP/RTU</td></tr>
-                <tr><td style="padding:3px 6px">21</td> <td style="padding:3px 6px">Circutor CVM-NRG96</td><td style="padding:3px 6px">TCP/RTU</td></tr>
+                <tr><td style="padding:3px 6px">1</td><td style="padding:3px 6px">UPT210</td><td style="padding:3px 6px">RTU</td></tr>
+                <tr><td style="padding:3px 6px">2</td><td style="padding:3px 6px">Schneider IEM3XXX</td><td style="padding:3px 6px">RTU</td></tr>
+                <tr><td style="padding:3px 6px">3</td><td style="padding:3px 6px">Schneider PM7XX</td><td style="padding:3px 6px">RTU</td></tr>
+                <tr><td style="padding:3px 6px">4</td><td style="padding:3px 6px">Schneider PM2XXX</td><td style="padding:3px 6px">RTU</td></tr>
+                <tr><td style="padding:3px 6px">5</td><td style="padding:3px 6px">Schneider PM5XXX</td><td style="padding:3px 6px">RTU</td></tr>
+                <tr><td style="padding:3px 6px">6</td><td style="padding:3px 6px">Siemens PAC3XXX / PAC2XXX</td><td style="padding:3px 6px">TCP/RTU</td></tr>
+                <tr><td style="padding:3px 6px">11</td><td style="padding:3px 6px">Janitza UMG96RM</td><td style="padding:3px 6px">TCP/RTU</td></tr>
+                <tr><td style="padding:3px 6px">21</td><td style="padding:3px 6px">Circutor CVM-NRG96</td><td style="padding:3px 6px">TCP/RTU</td></tr>
             </table>
             <div style="margin-top:6px; font-size:11px; color:#666">
                 <b>Custom RTU (auto):</b> daca valoarea din COM nu e baud rate standard → adresa registru (1-based), baud din configurare.
@@ -265,7 +331,6 @@
         </div>
     </div>
 
-    <!-- Tip payload -->
     <div class="form-row" id="row-payloadTip" style="display:none">
         <div class="form-tips">
             <b>msg.payload</b> trebuie sa fie un array JSON cu campurile:<br>
@@ -273,10 +338,7 @@
         </div>
     </div>
 
-    <!-- Device Table -->
     <div id="row-deviceTable" style="display:none">
-
-        <!-- Toolbar -->
         <div class="form-row" style="margin-bottom:4px; display:flex; align-items:center; gap:4px; flex-wrap:wrap">
             <button id="ext-btn-add" class="red-ui-button red-ui-button-small" style="flex-shrink:0">
                 <i class="fa fa-plus"></i> Adauga
@@ -293,8 +355,6 @@
             <span id="ext-device-count" style="margin-left:auto; font-size:11px; color:#888"></span>
             <input type="file" id="ext-input-csv" accept=".csv" style="display:none">
         </div>
-
-        <!-- Table -->
         <div style="overflow-x:auto; border:1px solid #ddd; border-radius:3px; max-height:220px; overflow-y:auto">
             <table style="width:100%; border-collapse:collapse; font-size:11px; min-width:560px">
                 <thead>
@@ -302,22 +362,20 @@
                         <th style="width:28px; text-align:center; padding:4px">
                             <input type="checkbox" id="ext-chk-all" title="Selecteaza / Deselecteaza tot">
                         </th>
-                        <th style="padding:4px 4px; text-align:left; font-weight:600; width:70px">Name</th>
-                        <th style="padding:4px 4px; text-align:left; font-weight:600; width:60px">Parent</th>
-                        <th style="padding:4px 4px; text-align:left; font-weight:600; width:42px">Type</th>
-                        <th style="padding:4px 4px; text-align:left; font-weight:600; width:50px">ModBusId</th>
-                        <th style="padding:4px 4px; text-align:left; font-weight:600; width:80px">IP</th>
-                        <th style="padding:4px 4px; text-align:left; font-weight:600; width:80px">COM</th>
-                        <th style="padding:4px 4px; text-align:left; font-weight:600; width:70px">QLeapId</th>
-                        <th style="padding:4px 4px; text-align:left; font-weight:600; width:42px">Order</th>
+                        <th style="padding:4px; text-align:left; font-weight:600; width:70px">Name</th>
+                        <th style="padding:4px; text-align:left; font-weight:600; width:60px">Parent</th>
+                        <th style="padding:4px; text-align:left; font-weight:600; width:42px">Type</th>
+                        <th style="padding:4px; text-align:left; font-weight:600; width:50px">ModBusId</th>
+                        <th style="padding:4px; text-align:left; font-weight:600; width:80px">IP</th>
+                        <th style="padding:4px; text-align:left; font-weight:600; width:80px">COM</th>
+                        <th style="padding:4px; text-align:left; font-weight:600; width:70px">QLeapId</th>
+                        <th style="padding:4px; text-align:left; font-weight:600; width:42px">Order</th>
                         <th style="width:56px"></th>
                     </tr>
                 </thead>
                 <tbody id="ext-device-tbody"></tbody>
             </table>
         </div>
-
-        <!-- Add/Edit Form -->
         <div id="ext-device-form" style="display:none; margin-top:8px; padding:10px; background:#f8f8f8; border:1px solid #ddd; border-radius:3px">
             <div style="font-weight:600; font-size:12px; margin-bottom:8px; color:#444">
                 <i class="fa fa-pencil"></i> <span id="ext-form-title">Device nou</span>
@@ -357,64 +415,47 @@
                 </div>
             </div>
             <div style="margin-top:10px; display:flex; gap:6px">
-                <button id="ext-btn-save" class="red-ui-button">
-                    <i class="fa fa-check"></i> Salveaza
-                </button>
-                <button id="ext-btn-cancel" class="red-ui-button">
-                    Anuleaza
-                </button>
+                <button id="ext-btn-save" class="red-ui-button"><i class="fa fa-check"></i> Salveaza</button>
+                <button id="ext-btn-cancel" class="red-ui-button">Anuleaza</button>
             </div>
         </div>
     </div>
 
-    <hr style="margin:10px 0">
-    <div class="form-row" style="margin-bottom:4px">
-        <label style="width:100%; font-weight:bold; font-size:12px; color:#666">
-            <i class="fa fa-sliders"></i> Parametri avansati Modbus
+</div>
+
+<!-- ═══ TAB 2: Comunicatie ═══ -->
+<div id="ext-tab-comm" class="ext-tab-panel" style="display:none">
+
+    <div class="form-row" style="margin-bottom:6px">
+        <label style="width:100%; font-weight:bold; font-size:12px; color:#555">
+            <i class="fa fa-globe"></i> TCP / Ethernet
         </label>
     </div>
-
-    <!-- TCP Port -->
     <div class="form-row">
-        <label for="node-input-tcpPort" style="width:130px">
-            <i class="fa fa-plug"></i> TCP Port
-        </label>
+        <label for="node-input-tcpPort" style="width:130px"><i class="fa fa-plug"></i> Port</label>
         <input type="number" id="node-input-tcpPort" style="width:80px" min="1" max="65535">
         <span style="margin-left:6px; color:#888; font-size:11px">default: 502</span>
     </div>
-
-    <!-- TCP Timeout -->
     <div class="form-row">
-        <label for="node-input-tcpTimeout" style="width:130px">
-            <i class="fa fa-clock-o"></i> TCP Timeout
-        </label>
+        <label for="node-input-tcpTimeout" style="width:130px"><i class="fa fa-clock-o"></i> Timeout</label>
         <input type="number" id="node-input-tcpTimeout" style="width:80px" min="100" max="30000">
-        <span style="margin-left:6px; color:#888; font-size:11px">ms — timp maxim conectare + citire TCP</span>
+        <span style="margin-left:6px; color:#888; font-size:11px">ms — conectare + citire</span>
     </div>
-
-    <!-- TCP Delay -->
     <div class="form-row">
-        <label for="node-input-tcpDelay" style="width:130px">
-            <i class="fa fa-pause"></i> TCP Delay
-        </label>
+        <label for="node-input-tcpDelay" style="width:130px"><i class="fa fa-pause"></i> Delay</label>
         <input type="number" id="node-input-tcpDelay" style="width:80px" min="0" max="5000">
-        <span style="margin-left:6px; color:#888; font-size:11px">ms — pauza intre device-uri TCP</span>
+        <span style="margin-left:6px; color:#888; font-size:11px">ms — pauza intre device-uri</span>
     </div>
 
-    <!-- RTU Timeout -->
-    <div class="form-row">
-        <label for="node-input-rtuTimeout" style="width:130px">
-            <i class="fa fa-clock-o"></i> RTU Timeout
-        </label>
-        <input type="number" id="node-input-rtuTimeout" style="width:80px" min="100" max="30000">
-        <span style="margin-left:6px; color:#888; font-size:11px">ms — timp maxim citire registri RTU</span>
-    </div>
+    <hr style="margin:12px 0">
 
-    <!-- RTU Baud Rate -->
-    <div class="form-row">
-        <label for="node-input-rtuBaudRate" style="width:130px">
-            <i class="fa fa-tachometer"></i> RTU Baud Rate
+    <div class="form-row" style="margin-bottom:6px">
+        <label style="width:100%; font-weight:bold; font-size:12px; color:#555">
+            <i class="fa fa-exchange"></i> RTU / Serial
         </label>
+    </div>
+    <div class="form-row">
+        <label for="node-input-rtuBaudRate" style="width:130px"><i class="fa fa-tachometer"></i> Baud Rate</label>
         <select id="node-input-rtuBaudRate" style="width:120px">
             <option value="1200">1200</option>
             <option value="2400">2400</option>
@@ -427,36 +468,120 @@
         </select>
         <span style="margin-left:6px; color:#888; font-size:11px">default cand COM nu specifica baud</span>
     </div>
-
-    <!-- RTU Delay -->
     <div class="form-row">
-        <label for="node-input-rtuDelay" style="width:130px">
-            <i class="fa fa-pause"></i> RTU Delay
-        </label>
+        <label for="node-input-rtuTimeout" style="width:130px"><i class="fa fa-clock-o"></i> Timeout</label>
+        <input type="number" id="node-input-rtuTimeout" style="width:80px" min="100" max="30000">
+        <span style="margin-left:6px; color:#888; font-size:11px">ms — citire registri</span>
+    </div>
+    <div class="form-row">
+        <label for="node-input-rtuDelay" style="width:130px"><i class="fa fa-pause"></i> Delay</label>
         <input type="number" id="node-input-rtuDelay" style="width:80px" min="0" max="5000">
-        <span style="margin-left:6px; color:#888; font-size:11px">ms — pauza intre device-uri RTU</span>
+        <span style="margin-left:6px; color:#888; font-size:11px">ms — pauza intre device-uri</span>
     </div>
 
-    <hr style="margin:10px 0">
+</div>
 
-    <!-- Throw on error -->
+<!-- ═══ TAB 3: Comportament ═══ -->
+<div id="ext-tab-behavior" class="ext-tab-panel" style="display:none">
+
+    <!-- Tipul programarii -->
     <div class="form-row">
-        <label for="node-input-throwOnError" style="width:130px">
-            <i class="fa fa-exclamation-circle"></i> node.error
+        <label for="node-input-schedType" style="width:130px">
+            <i class="fa fa-calendar"></i> Programare
         </label>
+        <select id="node-input-schedType" style="width:190px">
+            <option value="none">Niciuna (trigger extern)</option>
+            <option value="interval">Interval</option>
+        </select>
+    </div>
+
+    <!-- Detalii interval — vizibil doar când schedType=interval -->
+    <div id="ext-sched-interval-row" style="display:none">
+        <div class="form-row">
+            <label style="width:130px"><i class="fa fa-repeat"></i> La fiecare</label>
+            <input type="number" id="node-input-schedInterval" style="width:60px" min="1" max="86400">
+            <select id="node-input-schedUnit" style="width:100px; margin-left:6px">
+                <option value="seconds">secunde</option>
+                <option value="minutes">minute</option>
+                <option value="hours">ore</option>
+            </select>
+        </div>
+        <div class="form-row" style="display:flex; align-items:center; flex-wrap:wrap; gap:4px; margin-bottom:4px">
+            <span style="width:130px; flex-shrink:0"></span>
+            <input type="checkbox" id="ext-sched-window-chk" style="width:auto; margin:0; flex-shrink:0">
+            <label for="ext-sched-window-chk" style="font-size:12px; width:auto; cursor:pointer; margin:0 6px 0 4px; flex-shrink:0">Intre orele</label>
+            <input type="time" id="node-input-schedFrom" style="width:100px" disabled>
+            <span style="color:#888; font-size:12px; margin:0 6px; flex-shrink:0">și</span>
+            <input type="time" id="node-input-schedTo" style="width:100px" disabled>
+        </div>
+    </div>
+
+    <hr style="margin:12px 0">
+
+    <div class="form-row">
+        <label for="node-input-keepOpen" style="width:130px"><i class="fa fa-plug"></i> Tine COM deschis</label>
+        <input type="checkbox" id="node-input-keepOpen" style="width:auto; margin-top:4px">
+        <span style="margin-left:8px; color:#666; font-size:12px">
+            Porturile COM se deschid la activare si raman deschise cat timp nodul e activ<br>
+            <span style="font-size:11px; color:#999">Debifat: portul se deschide la citire si se inchide la finalul fiecarui ciclu (eliberat pentru alte programe)</span>
+        </span>
+    </div>
+
+    <hr style="margin:12px 0">
+
+    <div class="form-row">
+        <label for="node-input-retryCount" style="width:130px"><i class="fa fa-refresh"></i> Retry Count</label>
+        <input type="number" id="node-input-retryCount" style="width:80px" min="0" max="5">
+        <span style="margin-left:6px; color:#888; font-size:11px">reincercari per device esuat (0 = fara retry)</span>
+    </div>
+
+</div>
+
+<!-- ═══ TAB 4: Loguri ═══ -->
+<div id="ext-tab-logs" class="ext-tab-panel" style="display:none">
+
+    <div class="form-row">
+        <label for="node-input-logWarn" style="width:130px"><i class="fa fa-exclamation-triangle"></i> Warn</label>
+        <input type="checkbox" id="node-input-logWarn" style="width:auto; margin-top:4px">
+        <span style="margin-left:8px; color:#666; font-size:12px">Afiseaza <code>node.warn()</code> in Debug<br>
+            <span style="font-size:11px; color:#999">(erori de comunicatie, retry, declansari ignorate, COM care nu s-a deschis)</span></span>
+    </div>
+    <div class="form-row">
+        <label for="node-input-logError" style="width:130px"><i class="fa fa-times-circle"></i> Error</label>
+        <input type="checkbox" id="node-input-logError" style="width:auto; margin-top:4px">
+        <span style="margin-left:8px; color:#666; font-size:12px">Afiseaza <code>node.error()</code> in Debug<br>
+            <span style="font-size:11px; color:#999">(se aplica cand &bdquo;Erori de comunicatie ca node.error&rdquo; e bifat)</span></span>
+    </div>
+    <div class="form-row">
+        <label for="node-input-logInfo" style="width:130px"><i class="fa fa-info-circle"></i> Info</label>
+        <input type="checkbox" id="node-input-logInfo" style="width:auto; margin-top:4px">
+        <span style="margin-left:8px; color:#666; font-size:12px">Log (<code>node.log()</code>) la deschiderea / inchiderea COM-urilor</span>
+    </div>
+
+    <hr style="margin:12px 0">
+
+    <div class="form-row">
+        <label for="node-input-throwOnError" style="width:130px"><i class="fa fa-exclamation-circle"></i> Eroare comm.</label>
         <input type="checkbox" id="node-input-throwOnError" style="width:auto; margin-top:4px">
         <span style="margin-left:8px; color:#666; font-size:12px">
-            Arunca <code>node.error()</code> la erori de comunicatie<br>
+            Erorile de comunicatie devin <code>node.error()</code> in loc de <code>node.warn()</code><br>
             <span style="font-size:11px; color:#999">(activeaza nodul <b>catch</b> din flow)</span>
         </span>
     </div>
 
-    <!-- Footer branding -->
-    <div class="form-row" style="margin-top:16px; border-top:1px solid #e0e0e0; padding-top:8px">
-        <span style="font-size:10px; color:#aaa; font-style:italic">
-            &copy; 2026 &mdash; Mura Mihai &mdash; Cercetare si Dezvoltare &mdash; QM
-        </span>
+    <hr style="margin:12px 0">
+    <div style="font-size:12px; color:#666">
+        <b>Output 3 &mdash; COM deschise</b>: un <code>msg</code> la fiecare deschidere/inchidere de port si la finalul fiecarui ciclu, cu
+        <code>payload.ports[]</code> (port, baudRate, open, openedAt, sharedWithNodes).
     </div>
+</div>
+
+<!-- Footer -->
+<div class="form-row" style="margin-top:16px; border-top:1px solid #e0e0e0; padding-top:8px">
+    <span style="font-size:10px; color:#aaa; font-style:italic">
+        &copy; 2026 &mdash; Mura Mihai &mdash; Cercetare si Dezvoltare &mdash; QM
+    </span>
+</div>
 
 </script>
 
@@ -482,6 +607,11 @@
         <dt>QLeapId <span class="property-type">obligatoriu</span></dt><dd>Identificator unic in sistem</dd>
         <dt>Order</dt><dd>Ordinea de citire</dd>
     </dl>
+
+    <h3>Output 3 — COM deschise</h3>
+    <p>Trimite <code>msg.payload = { event, port, timestamp, count, ports[] }</code> la deschiderea/inchiderea unui port
+       (<code>opened</code>, <code>dropped</code>, <code>closed</code>) si la finalul fiecarui ciclu (<code>cycle</code>).
+       Conexiunile RTU raman deschise cat timp nodul e activ.</p>
 
     <h3>Output msg</h3>
     <dl class="message-properties">

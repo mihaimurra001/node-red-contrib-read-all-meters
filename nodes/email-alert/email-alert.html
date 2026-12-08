@@ -1,0 +1,118 @@
+<script type="text/javascript">
+    RED.nodes.registerType('email-alert', {
+        category: 'Modbus TCP - RTU Meters',
+        color: '#E8A838',
+        defaults: {
+            name:        { value: "" },
+            from:        { value: "" },
+            host:        { value: "", required: true },
+            port:        { value: 25, required: true, validate: RED.validators.number() },
+            enableSSL:   { value: false },
+            ignoreCert:  { value: false },
+            to:          { value: "" },
+            subject:     { value: "Alerta Node-RED" },
+            minInterval: { value: 0, validate: RED.validators.number() }
+        },
+        credentials: {
+            username: { type: "text" },
+            password: { type: "password" }
+        },
+        inputs:  1,
+        outputs: 1,
+        icon: 'font-awesome/fa-envelope',
+        label: function () {
+            if (this.name) return this.name;
+            if (this.to) return `email — ${this.to}`;
+            return 'email alert';
+        },
+        paletteLabel: function () { return 'email alert'; },
+        inputLabels:  ['mesaj'],
+        outputLabels: ['rezultat']
+    });
+</script>
+
+<script type="text/html" data-template-name="email-alert">
+
+    <div class="form-row">
+        <label for="node-input-name" style="width:130px"><i class="fa fa-tag"></i> Name</label>
+        <input type="text" id="node-input-name" placeholder="Name">
+    </div>
+
+    <hr style="margin:10px 0">
+    <div class="form-row"><b>Server SMTP</b></div>
+
+    <div class="form-row">
+        <label for="node-input-from" style="width:130px"><i class="fa fa-user"></i> From</label>
+        <input type="text" id="node-input-from" placeholder="alerte@firma.ro">
+    </div>
+    <div class="form-row">
+        <label for="node-input-host" style="width:130px"><i class="fa fa-server"></i> Host</label>
+        <input type="text" id="node-input-host" placeholder="smtp.firma.local">
+    </div>
+    <div class="form-row">
+        <label for="node-input-port" style="width:130px"><i class="fa fa-plug"></i> Port</label>
+        <input type="text" id="node-input-port" placeholder="25 / 587 / 465" style="width:100px">
+    </div>
+    <div class="form-row">
+        <label for="node-input-username" style="width:130px"><i class="fa fa-id-badge"></i> Username</label>
+        <input type="text" id="node-input-username" placeholder="(gol = fara autentificare)">
+    </div>
+    <div class="form-row">
+        <label for="node-input-password" style="width:130px"><i class="fa fa-lock"></i> Password</label>
+        <input type="password" id="node-input-password">
+    </div>
+    <div class="form-row">
+        <label for="node-input-enableSSL" style="width:130px"><i class="fa fa-shield"></i> Enable SSL</label>
+        <input type="checkbox" id="node-input-enableSSL" style="width:auto">
+    </div>
+    <div class="form-row">
+        <label for="node-input-ignoreCert" style="width:130px"><i class="fa fa-certificate"></i> Ignora cert.</label>
+        <input type="checkbox" id="node-input-ignoreCert" style="width:auto">
+        <span style="font-size:11px;color:#888">(certificat self-signed pe server intern)</span>
+    </div>
+
+    <hr style="margin:10px 0">
+    <div class="form-row"><b>Mesaj</b></div>
+
+    <div class="form-row">
+        <label for="node-input-to" style="width:130px"><i class="fa fa-envelope"></i> To</label>
+        <input type="text" id="node-input-to" placeholder="a@firma.ro, b@firma.ro">
+    </div>
+    <div class="form-row">
+        <label for="node-input-subject" style="width:130px"><i class="fa fa-header"></i> Subiect</label>
+        <input type="text" id="node-input-subject">
+    </div>
+    <div class="form-row">
+        <label for="node-input-minInterval" style="width:130px"><i class="fa fa-clock-o"></i> Anti-spam (s)</label>
+        <input type="text" id="node-input-minInterval" style="width:100px">
+        <span style="font-size:11px;color:#888">0 = dezactivat</span>
+    </div>
+</script>
+
+<script type="text/html" data-help-name="email-alert">
+    <p>Trimite un email printr-un server SMTP (intern sau extern).</p>
+
+    <h3>Configurare SMTP</h3>
+    <ul>
+        <li><b>From, Host, Port</b> — expeditor si server.</li>
+        <li><b>Username / Password</b> — optional; salvate ca credentials (nu ajung in flows.json).</li>
+        <li><b>Enable SSL</b> — pe port 465 foloseste TLS implicit (SMTPS); pe alt port (ex. 587/25) cere STARTTLS. Debifat = conexiune necriptata.</li>
+        <li><b>Ignora cert.</b> — accepta certificate self-signed.</li>
+    </ul>
+
+    <h3>Intrari</h3>
+    <dl class="message-properties">
+        <dt>payload <span class="property-type">string | object</span></dt><dd>corpul mesajului (obiectele sunt trimise ca JSON).</dd>
+        <dt class="optional">topic <span class="property-type">string</span></dt><dd>suprascrie subiectul.</dd>
+        <dt class="optional">to / cc / bcc <span class="property-type">string</span></dt><dd>suprascrie destinatarii.</dd>
+        <dt class="optional">from <span class="property-type">string</span></dt><dd>suprascrie expeditorul.</dd>
+        <dt class="optional">html <span class="property-type">string</span></dt><dd>corp HTML.</dd>
+        <dt class="optional">attachments <span class="property-type">array</span></dt><dd>atasamente nodemailer, ex. <code>[{filename:'citiri.csv', content:'...'}]</code>.</dd>
+    </dl>
+
+    <h3>Iesire</h3>
+    <p><code>msg.payload</code> este transmis mai departe neschimbat; rezultatul trimiterii este in <code>msg.email = { success, to, subject, messageId | error }</code>.</p>
+
+    <h3>Anti-spam</h3>
+    <p>Daca e setat un interval, mesajele primite mai des sunt ignorate.</p>
+</script>

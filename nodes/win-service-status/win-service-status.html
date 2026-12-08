@@ -1,0 +1,98 @@
+<script type="text/javascript">
+    RED.nodes.registerType('win-service-status', {
+        category: 'Modbus TCP - RTU Meters',
+        color: '#E8A838',
+        defaults: {
+            name:        { value: "" },
+            serviceName: { value: "" }
+        },
+        inputs:  1,
+        outputs: 2,
+        icon: 'font-awesome/fa-heartbeat',
+        label: function () {
+            if (this.name) return this.name;
+            if (this.serviceName) return `status — ${this.serviceName}`;
+            return 'win service status';
+        },
+        paletteLabel: function () { return 'win service status'; },
+        inputLabels:  ['trigger'],
+        outputLabels: ['activ (Running)', 'inactiv / eroare']
+    });
+</script>
+
+<script type="text/html" data-template-name="win-service-status">
+
+    <!-- Name -->
+    <div class="form-row">
+        <label for="node-input-name" style="width:130px">
+            <i class="fa fa-tag"></i> Name
+        </label>
+        <input type="text" id="node-input-name" placeholder="Name">
+    </div>
+
+    <hr style="margin:10px 0">
+
+    <!-- Service Name -->
+    <div class="form-row">
+        <label for="node-input-serviceName" style="width:130px">
+            <i class="fa fa-cogs"></i> Serviciu
+        </label>
+        <input type="text" id="node-input-serviceName"
+               placeholder="ex: Spooler, W32Time, MyService"
+               style="width: calc(100% - 145px)">
+    </div>
+
+    <div class="form-row" style="margin-top:-6px">
+        <div class="form-tips" style="font-size:11px">
+            Numele exact al serviciului Windows (nu Display Name).<br>
+            Poate fi suprascris la runtime via <code>msg.serviceName</code>.
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="form-row" style="margin-top:16px; border-top:1px solid #e0e0e0; padding-top:8px">
+        <span style="font-size:10px; color:#aaa; font-style:italic">
+            &copy; 2026 &mdash; Mura Mihai &mdash; Cercetare si Dezvoltare &mdash; QM
+        </span>
+    </div>
+
+</script>
+
+<script type="text/html" data-help-name="win-service-status">
+    <p>Verifica starea unui serviciu Windows (activ sau nu) via PowerShell.</p>
+
+    <h3>Configurare</h3>
+    <dl class="message-properties">
+        <dt>Serviciu <span class="property-type">string</span></dt>
+        <dd>Numele serviciului Windows (ServiceName, nu DisplayName).</dd>
+    </dl>
+
+    <h3>Input</h3>
+    <dl class="message-properties">
+        <dt>msg.serviceName <span class="property-type">string</span></dt>
+        <dd>Suprascrie serviciul configurat.</dd>
+    </dl>
+
+    <h3>Output</h3>
+    <ol class="node-ports">
+        <li>Activ — serviciul are starea <code>Running</code>.</li>
+        <li>Inactiv / eroare — oprit, in pornire/oprire, inexistent sau eroare la verificare.</li>
+    </ol>
+    <p><code>msg.payload</code> este transmis mai departe neschimbat. Rezultatul este in <code>msg.serviceStatus</code>:</p>
+    <dl class="message-properties">
+        <dt>running <span class="property-type">boolean</span></dt>
+        <dd><code>true</code> daca serviciul ruleaza.</dd>
+        <dt>status <span class="property-type">string</span></dt>
+        <dd><code>Running</code>, <code>Stopped</code>, <code>StartPending</code>, <code>StopPending</code>, <code>Paused</code>, <code>NotFound</code> sau <code>Error</code>.</dd>
+        <dt>startType <span class="property-type">string</span></dt>
+        <dd><code>Automatic</code>, <code>Manual</code>, <code>Disabled</code>.</dd>
+        <dt>service, displayName, checkedAt, error</dt>
+        <dd>Detalii suplimentare.</dd>
+    </dl>
+
+    <h3>Exemplu</h3>
+    <p><code>inject</code> (repetat la 1 min) → <b>win service status</b> → iesirea 2 → <b>email alert</b> sau <b>win service restart</b>.</p>
+
+    <h3>Cerinta</h3>
+    <p>Citirea starii nu necesita drepturi de Administrator.</p>
+</script>
